@@ -1,4 +1,4 @@
-package com.example.kalakshetra
+package com.example.kalakshetra.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -17,20 +17,23 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -41,6 +44,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.kalakshetra.R
 import com.example.kalakshetra.data.model.Event
 import com.example.kalakshetra.data.repository.EventRepository
 import com.example.kalakshetra.ui.theme.KalakshetraTheme
@@ -53,7 +57,8 @@ fun HomePage(modifier: Modifier = Modifier){
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(24.dp)
+            .padding(horizontal = 24.dp)
+            .padding(top = 24.dp, bottom = 128.dp)
     ) {
         Brander()
         Spacer(Modifier.height(20.dp))
@@ -61,7 +66,9 @@ fun HomePage(modifier: Modifier = Modifier){
         Spacer(Modifier.height(20.dp))
         NextLiveEvent(eventList[0])
         Spacer(Modifier.height(20.dp))
+        FeatureGrid()
         //AboutUsCard()
+        Spacer(Modifier.height(20.dp))
         OurMission()
 
 
@@ -352,6 +359,126 @@ fun AboutUsCard() {
                     }
                 }
             )
+        }
+    }
+}
+
+@Composable
+fun FeatureGrid(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            FeatureCard(
+                title = "Music Classes",
+                subtitle = "Professional training",
+                icon = Icons.Default.MusicNote,
+                modifier = Modifier.weight(1f)
+            )
+
+            FeatureCard(
+                title = "Weekly Events",
+                subtitle = "Live performances",
+                icon = Icons.Default.CalendarMonth,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            FeatureCard(
+                title = "Community",
+                subtitle = "Join our family",
+                icon = Icons.Default.Groups,
+                modifier = Modifier.weight(1f)
+            )
+
+            FeatureCard(
+                title = "Growth",
+                subtitle = "Develop your talent",
+                icon = Icons.AutoMirrored.Filled.TrendingUp,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+fun FeatureCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .height(145.dp)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline,
+                shape = RoundedCornerShape(16.dp)
+            ),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFF1A1A1A),
+                            Color(0xFF0A0A0A),
+                            Color.Black
+                        )
+                    )
+                )
+                .padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = RoundedCornerShape(14.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = Color.Black,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+
+            Column {
+                Text(
+                    text = title,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = subtitle,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontSize = 12.sp,
+                    maxLines = 1
+                )
+            }
         }
     }
 }
