@@ -1,4 +1,4 @@
-package com.example.kalakshetra.screens
+package com.example.kalakshetra.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
@@ -66,12 +67,11 @@ fun HomePage(modifier: Modifier = Modifier){
         Spacer(Modifier.height(20.dp))
         NextLiveEvent(eventList[0])
         Spacer(Modifier.height(20.dp))
+        AboutUsCard()
+        Spacer(Modifier.height(20.dp))
         FeatureGrid()
-        //AboutUsCard()
         Spacer(Modifier.height(20.dp))
         OurMission()
-
-
     }
 }
 
@@ -121,7 +121,7 @@ fun Brander(modifier: Modifier = Modifier){
                 ) {
                     Image(
                         painter = logoImage,
-                        contentDescription = "Kalakshetra logo",
+                        contentDescription = stringResource(R.string.logo_content_description),
                         modifier = Modifier.size(150.dp)
                     )
                 }
@@ -137,7 +137,7 @@ fun Brander(modifier: Modifier = Modifier){
                         fontWeight = FontWeight.Bold
                     )
                 ) {
-                    append("Kalakshetra\n")
+                    append(stringResource(R.string.app_name)+"\n")
                 }
 
                 withStyle(
@@ -147,7 +147,7 @@ fun Brander(modifier: Modifier = Modifier){
                         fontWeight = FontWeight.Normal
                     )
                 ) {
-                    append("Events Hub")
+                    append(stringResource(R.string.events_hub))
                 }
             },
             textAlign = TextAlign.Center
@@ -158,7 +158,7 @@ fun Brander(modifier: Modifier = Modifier){
 @Composable
 fun Badges(modifier: Modifier = Modifier){
     Row(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Card(
@@ -186,7 +186,7 @@ fun Badges(modifier: Modifier = Modifier){
                     withStyle(SpanStyle(
 
                     )){
-                        append("Students")
+                        append(stringResource(R.string.subscribers))
                     }
                 }
             )
@@ -216,7 +216,7 @@ fun Badges(modifier: Modifier = Modifier){
                     withStyle(SpanStyle(
 
                     )){
-                        append("Events")
+                        append(stringResource(R.string.events))
                     }
                 }
             )
@@ -246,7 +246,7 @@ fun Badges(modifier: Modifier = Modifier){
                     withStyle(SpanStyle(
 
                     )){
-                        append("Years")
+                        append(stringResource(R.string.years))
                     }
                 }
             )
@@ -278,7 +278,7 @@ fun NextLiveEvent(event: Event,modifier: Modifier = Modifier){
                 .padding(16.dp)
         ) {
             Text(
-                "Next Live Event",
+                text = stringResource(R.string.next_live_event),
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
@@ -294,7 +294,7 @@ fun NextLiveEvent(event: Event,modifier: Modifier = Modifier){
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = if(event.isLive) "LIVE" else "",
+                    text = if(event.isLive) stringResource(R.string.status_live)  else "",
                     color = MaterialTheme.colorScheme.primary
                 )
             }
@@ -343,7 +343,7 @@ fun AboutUsCard() {
                             color = MaterialTheme.colorScheme.primary
                         )
                     ) {
-                        append("About Us\n")
+                        append(stringResource(R.string.about_us_title)+"\n")
                     }
 
                     withStyle(
@@ -351,11 +351,7 @@ fun AboutUsCard() {
                             color = MaterialTheme.colorScheme.secondary
                         )
                     ) {
-                        append(
-                            "Welcome to Kalakshetra, a premier center for arts and cultural activities. " +
-                                    "We are dedicated to preserving and promoting traditional and contemporary " +
-                                    "performing arts through various programs and events."
-                        )
+                        append(stringResource(R.string.about_us_description))
                     }
                 }
             )
@@ -517,7 +513,7 @@ fun OurMission(){
                             color = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
-                        append("Our Mission\n")
+                        append(stringResource(R.string.our_mission_title)+"\n")
                     }
 
                     withStyle(
@@ -526,9 +522,7 @@ fun OurMission(){
                             fontStyle = FontStyle.Italic
                         )
                     ) {
-                        append(
-                            "To create a vibrant cultural hub that nurtures artistic talent, celebrates diversity, and brings communities together through the transformative power of the performing arts."
-                        )
+                        append(stringResource(R.string.our_mission_description))
                     }
                 }
             )

@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.example.kalakshetra.screens.HomePage
+import com.example.kalakshetra.ui.screens.HomePage
 import com.example.kalakshetra.ui.screens.BookingScreen
 import com.example.kalakshetra.ui.screens.ContactScreen
 import com.example.kalakshetra.ui.screens.EventsScreen

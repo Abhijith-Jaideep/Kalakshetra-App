@@ -12,7 +12,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.example.kalakshetra.screens.HomePage
+import com.example.kalakshetra.ui.screens.HomePage
 import com.example.kalakshetra.ui.navigation.AppNavigation
 import com.example.kalakshetra.ui.navigation.BottomNavigationBar
 import com.example.kalakshetra.ui.theme.KalakshetraTheme
@@ -36,6 +36,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AppPreview() {
     KalakshetraTheme {
-        HomePage()
+        AppNavigation()
     }
 }

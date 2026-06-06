@@ -1,3 +1,23 @@
 <resources>
     <string name="app_name">Kalakshetra</string>
+<!--HomePage-->
+    <string name="logo_content_description">Kalakshetra Logo</string>
+    <string name="events_hub">Events Hub</string>
+    <string name="subscribers">Subscribers</string>
+    <string name="events">Events</string>
+    <string name="years">Years</string>
+    <string name="next_live_event">Next Live Event</string>
+    <string name="status_live">LIVE</string>
+    <string name="about_us_title">About Us</string>
+    <string name="about_us_description">Welcome to Kalakshetra, a premier center for arts and cultural activities.
+    We are dedicated to preserving and promoting traditional and contemporary
+    performing arts through various programs and events.</string>
+    <string name="our_mission_title">Our Mission</string>
+    <string name="our_mission_description">To create a vibrant cultural hub that nurtures artistic talent, celebrates diversity, and brings communities together through the transformative power of the performing arts.</string>
+
+<!--EventScreen-->
+    <string name="day">Day</string>
+    <string name="time">time</string>
+    <string name="location">location</string>
+    <string name="category">category\n</string>
 </resources>
