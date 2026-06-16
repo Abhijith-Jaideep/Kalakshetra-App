@@ -3,6 +3,7 @@ package com.example.kalakshetra.ui.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -156,101 +157,28 @@ fun Brander(modifier: Modifier = Modifier){
 }
 
 @Composable
-fun Badges(modifier: Modifier = Modifier){
+fun Badges(modifier: Modifier = Modifier) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth()
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.fillMaxWidth()
     ) {
-        Card(
-            Modifier
-                .weight(1f)
-                .border(1.dp, MaterialTheme.colorScheme.outline, shape = RoundedCornerShape(10.dp)) ,
-            colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                    )
+        BadgeCard(
+            number = "500+",
+            label = stringResource(R.string.subscribers),
+            modifier = Modifier.weight(1f)
         )
-        {
-            Text(
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .padding(8.dp)
-                    .fillMaxWidth()
-                ,
-                text = buildAnnotatedString {
-                    withStyle(SpanStyle(
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                    )){
-                        append("500+\n")
-                    }
-                    withStyle(SpanStyle(
 
-                    )){
-                        append(stringResource(R.string.subscribers))
-                    }
-                }
-            )
-        }
-        Card(
-            Modifier
-                .weight(1f)
-                .border(1.dp, MaterialTheme.colorScheme.outline, shape = RoundedCornerShape(10.dp)),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            )
+        BadgeCard(
+            number = "10+",
+            label = stringResource(R.string.events),
+            modifier = Modifier.weight(1f)
         )
-        {
-            Text(
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .padding(8.dp)
-                    .fillMaxWidth()
-                ,
-                text = buildAnnotatedString {
-                    withStyle(SpanStyle(
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold
-                    )){
-                        append("10+\n")
-                    }
-                    withStyle(SpanStyle(
 
-                    )){
-                        append(stringResource(R.string.events))
-                    }
-                }
-            )
-        }
-        Card(
-            Modifier
-                .weight(1f)
-                .border(1.dp, MaterialTheme.colorScheme.outline, shape = RoundedCornerShape(10.dp)),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-            )
+        BadgeCard(
+            number = "1+",
+            label = stringResource(R.string.years),
+            modifier = Modifier.weight(1f)
         )
-        {
-            Text(
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .padding(8.dp)
-                    .fillMaxWidth()
-                ,
-                text = buildAnnotatedString {
-                    withStyle(SpanStyle(
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold
-                    )){
-                        append("1+\n")
-                    }
-                    withStyle(SpanStyle(
-
-                    )){
-                        append(stringResource(R.string.years))
-                    }
-                }
-            )
-        }
     }
 }
 
@@ -267,13 +195,7 @@ fun NextLiveEvent(event: Event,modifier: Modifier = Modifier){
         Column(
             Modifier
                 .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFF2A2A2A), // light gray
-                            Color(0xFF111111), // dark gray
-                            Color.Black        // black
-                        )
-                    )
+                    brush = homeCardGradient()
                 )
                 .padding(16.dp)
         ) {
@@ -319,13 +241,7 @@ fun AboutUsCard() {
         Column(
             modifier = Modifier
                 .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFF2A2A2A), // light gray
-                            Color(0xFF111111), // dark gray
-                            Color.Black        // black
-                        )
-                    )
+                    brush = homeCardGradient()
                 )
                 .border(
                     2.dp,
@@ -429,13 +345,7 @@ fun FeatureCard(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFF1A1A1A),
-                            Color(0xFF0A0A0A),
-                            Color.Black
-                        )
-                    )
+                    brush = homeCardGradient()
                 )
                 .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween
@@ -452,7 +362,7 @@ fun FeatureCard(
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = Color.Black,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(26.dp)
                 )
             }
@@ -493,14 +403,7 @@ fun OurMission(){
         Column(
             modifier = Modifier
                 .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFFD4AF37),
-                            Color(0xFFFFD700),
-                            Color(0xFFFFC107),
-                            Color(0xFFD4AF37)
-                        )
-                    )
+                    brush = homeCardGradient()
                 )
                 .padding(16.dp)
         ) {
@@ -510,7 +413,7 @@ fun OurMission(){
                         SpanStyle(
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            color = MaterialTheme.colorScheme.primary
                         )
                     ) {
                         append(stringResource(R.string.our_mission_title)+"\n")
@@ -518,7 +421,7 @@ fun OurMission(){
 
                     withStyle(
                         SpanStyle(
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = MaterialTheme.colorScheme.primary,
                             fontStyle = FontStyle.Italic
                         )
                     ) {
@@ -527,6 +430,70 @@ fun OurMission(){
                 }
             )
         }
+    }
+}
+
+@Composable
+fun BadgeCard(
+    number: String,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline,
+                shape = RoundedCornerShape(10.dp)
+            ),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = number,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center
+            )
+
+            Text(
+                text = label,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+    }
+}
+@Composable
+fun homeCardGradient(): Brush {
+    return if (isSystemInDarkTheme()) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFF2A2A2A),
+                Color(0xFF111111),
+                Color.Black
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFFFFF8E1),
+                Color(0xFFFFF3C4),
+                Color(0xFFFFECB3)
+            )
+        )
     }
 }
 

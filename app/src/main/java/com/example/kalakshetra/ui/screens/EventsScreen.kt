@@ -33,6 +33,12 @@ fun EventsScreen()
             fontWeight = FontWeight.Bold,
             fontSize = 24.sp
         )
+        Text(
+            text = stringResource(R.string.Regular_programs_and_activities),
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp
+        )
         Spacer(modifier = Modifier.height(16.dp))
         LazyColumn() {
             items(eventList) { event ->

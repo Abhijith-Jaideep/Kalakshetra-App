@@ -64,4 +64,5 @@ dependencies {
     //added dependencies
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.navigation:navigation-compose:2.8.5")
+    implementation("com.google.maps.android:maps-compose:6.12.0")
 }

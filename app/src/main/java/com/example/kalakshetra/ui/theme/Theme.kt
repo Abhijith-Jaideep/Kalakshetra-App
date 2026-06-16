@@ -1,40 +1,56 @@
 package com.example.kalakshetra.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
-private val KalakshetraColorScheme = darkColorScheme(
+private val DarkColorScheme = darkColorScheme(
+    background = DarkBackground,
+    surface = DarkSurface,
+
     primary = PrimaryGold,
-    onPrimary = PureBlack,
-
     secondary = SecondaryGold,
-    onSecondary = PureBlack,
-
     tertiary = MutedGold,
-    onTertiary = PureBlack,
 
-    background = PureBlack,
-    onBackground = SecondaryGold,
+    outline = DarkOutline,
 
-    surface = DarkCharcoal,
-    onSurface = SecondaryGold,
+    onPrimary = BlackText,
+    onSecondary = BlackText,
+    onBackground = PrimaryGold,
+    onSurface = PrimaryGold
+)
 
-    surfaceVariant = DarkCharcoal,
-    onSurfaceVariant = MutedGold,
+private val LightColorScheme = lightColorScheme(
+    background = LightBackground,
+    surface = LightSurface,
 
-    outline = GoldBorder,
+    primary = LightPrimary,
+    secondary = LightSecondary,
+    tertiary = LightMuted,
 
-    error = ErrorRed,
-    onError = PureBlack
+    outline = LightOutline,
+
+    onPrimary = WhiteText,
+    onSecondary = WhiteText,
+    onBackground = BlackText,
+    onSurface = BlackText
 )
 
 @Composable
 fun KalakshetraTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
+    val colorScheme = if (darkTheme) {
+        DarkColorScheme
+    } else {
+        LightColorScheme
+    }
+
     MaterialTheme(
-        colorScheme = KalakshetraColorScheme,
+        colorScheme = colorScheme,
         typography = Typography,
         content = content
     )
