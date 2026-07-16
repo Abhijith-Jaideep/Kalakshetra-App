@@ -12,7 +12,9 @@ object EventDataSource {
             time = "4:00 PM",
             location = "Kalakshetra Hall",
             category = "Music",
-            isLive = true
+            isLive = true,
+            registrationCount = 0,
+            registrationLimit = 25
         ),
         Event(
             id = 2,
@@ -22,7 +24,9 @@ object EventDataSource {
             time = "6:30 PM",
             location = "Main Hall",
             category = "Music",
-            isLive = false
+            isLive = false,
+            registrationCount = 0,
+            registrationLimit = 25
         ),
         Event(
             id = 3,
@@ -32,7 +36,9 @@ object EventDataSource {
             time = "11:00 AM",
             location = "Studio Room",
             category = "Dance",
-            isLive = false
+            isLive = false,
+            registrationCount = 0,
+            registrationLimit = 25
         )
     )
 }

@@ -9,5 +9,7 @@ data class Event(
     val location: String,
     val category: String,
     val isLive: Boolean,
+    val registrationCount: Int,
+    val registrationLimit: Int,
     val imageRes: Int? = null
 )

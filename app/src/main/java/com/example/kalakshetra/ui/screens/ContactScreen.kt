@@ -13,15 +13,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.PunchClock
+import androidx.compose.material.icons.filled.Whatsapp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -42,15 +43,10 @@ import com.example.kalakshetra.ui.theme.KalakshetraTheme
 @Composable
 fun ContactScreen()
 {
-
-    val context = LocalContext.current
-    val phoneNumber = stringResource(R.string.phone_number)
-    val email = stringResource(R.string.mailid)
-
     Column(
         modifier = Modifier
             .padding(24.dp)
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState()),
     ) {
         Text(
             text = stringResource(R.string.contact_us),
@@ -66,259 +62,259 @@ fun ContactScreen()
         )
 
         Spacer(modifier = Modifier.padding(bottom = 16.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth()
-                .background(color = MaterialTheme.colorScheme.surface)
-                .clickable {
-                    val intent = Intent(Intent.ACTION_DIAL).apply {
-                        data = "tel:$phoneNumber".toUri()
-                    }
-                    context.startActivity(intent)
-                }
-        ) {
-            Row(
-                modifier = Modifier.padding(24.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Phone,
-                    contentDescription = stringResource(R.string.Phone),
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.secondary,
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                        .padding(8.dp)
-                )
-                Column(
-                    modifier = Modifier.fillMaxWidth()
-                        .padding(start = 16.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.Phone),
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp
-                    )
-
-                    Text(
-                        text = stringResource(R.string.phone_number),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 14.sp
-                    )
-
-                    Text(
-                        text = stringResource(R.string.tap_to_call),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 14.sp
-                    )
-                }
-            }
-        }
-
+        PhoneCard()
         Spacer(modifier = Modifier.padding(bottom = 16.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth()
-                .background(color = MaterialTheme.colorScheme.surface)
-                .clickable{
-                    val intent = Intent(Intent.ACTION_SENDTO).apply {
-                        data = "mailto:$email".toUri()
-                    }
-                    context.startActivity(intent)
-                }
-        ) {
-            Row(
-                modifier = Modifier.padding(24.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Mail,
-                    contentDescription = stringResource(R.string.Email),
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.secondary,
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                        .padding(8.dp)
-                )
-                Column(
-                    modifier = Modifier.fillMaxWidth()
-                        .padding(start = 16.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.Email),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-
-                    Text(
-                        text = stringResource(R.string.mailid),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 14.sp
-                    )
-
-                    Text(
-                        text = stringResource(R.string.tap_to_email),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 14.sp
-                    )
-                }
-            }
-        }
-
+        EmailCard()
         Spacer(modifier = Modifier.padding(bottom = 16.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth()
-                .background(color = MaterialTheme.colorScheme.surface)
-        ) {
-            Row(
-                modifier = Modifier.padding(24.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.LocationOn,
-                    contentDescription = stringResource(R.string.address),
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.secondary,
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                        .padding(8.dp)
-                )
-                Column(
-                    modifier = Modifier.fillMaxWidth()
-                        .padding(start = 16.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.address),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-
-                    Text(
-                        text = stringResource(R.string.address_line),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 14.sp
-                    )
-
-                }
-            }
-        }
-
+        AddressCard()
         Spacer(modifier = Modifier.padding(bottom = 16.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth()
-                .background(color = MaterialTheme.colorScheme.surface)
-        ) {
-            Row(
-                modifier = Modifier.padding(24.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.PunchClock,
-                    contentDescription = stringResource(R.string.working_hours),
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.secondary,
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                        .padding(8.dp)
-                )
-                Column(
-                    modifier = Modifier.fillMaxWidth()
-                        .padding(start = 16.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.working_hours),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-
-                    Text(
-                        text = stringResource(R.string.business_hours),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 14.sp
-                    )
-
-                }
-            }
-        }
-
+        WorkingHoursCard()
         Spacer(modifier = Modifier.padding(bottom = 16.dp))
-        MapCard()
+        WhatsappGroupCard()
 
     }
 }
-
 
 @Composable
-fun MapCard(modifier: Modifier = Modifier) {
+fun PhoneCard(){
+
     val context = LocalContext.current
-
-    val locationQuery = stringResource(R.string.address_line)
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
+    val phoneNumber = stringResource(R.string.phone_number)
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .background(color = MaterialTheme.colorScheme.surface)
             .clickable {
-                val uri = Uri.parse("geo:0,0?q=${Uri.encode(locationQuery)}")
-                val intent = Intent(Intent.ACTION_VIEW, uri)
-
+                val intent = Intent(Intent.ACTION_DIAL).apply {
+                    data = "tel:$phoneNumber".toUri()
+                }
                 context.startActivity(intent)
-            },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+            }
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    brush = homeCardGradient()
-                )
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outline,
-                    shape = RoundedCornerShape(16.dp)
-                )
-                .padding(16.dp)
+        Row(
+            modifier = Modifier.padding(24.dp)
         ) {
-            Text(
-                text = "Location",
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
+            Icon(
+                imageVector = Icons.Default.Phone,
+                contentDescription = stringResource(R.string.Phone),
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.secondary,
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    .padding(8.dp)
             )
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .padding(start = 16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.Phone),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
 
-            Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.phone_number),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 14.sp
+                )
 
-            Text(
-                text = "Tap to open in Google Maps",
-                color = MaterialTheme.colorScheme.secondary,
-                fontSize = 14.sp
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = locationQuery,
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium
-            )
+                Text(
+                    text = stringResource(R.string.tap_to_call),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 14.sp
+                )
+            }
         }
     }
 }
 
+@Composable
+fun EmailCard(){
+    val context = LocalContext.current
+    val email = stringResource(R.string.mailid)
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .background(color = MaterialTheme.colorScheme.surface)
+            .clickable{
+                val intent = Intent(Intent.ACTION_SENDTO).apply {
+                    data = "mailto:$email".toUri()
+                }
+                context.startActivity(intent)
+            }
+    ) {
+        Row(
+            modifier = Modifier.padding(24.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Mail,
+                contentDescription = stringResource(R.string.Email),
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.secondary,
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    .padding(8.dp)
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .padding(start = 16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.Email),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
 
+                Text(
+                    text = stringResource(R.string.mailid),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 14.sp
+                )
+
+                Text(
+                    text = stringResource(R.string.tap_to_email),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 14.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun AddressCard(){
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .background(color = MaterialTheme.colorScheme.surface)
+    ) {
+        Row(
+            modifier = Modifier.padding(24.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.LocationOn,
+                contentDescription = stringResource(R.string.address),
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.secondary,
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    .padding(8.dp)
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .padding(start = 16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.address),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+
+                Text(
+                    text = stringResource(R.string.address_line),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 14.sp
+                )
+
+            }
+        }
+    }
+}
+
+@Composable
+fun WorkingHoursCard(){
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .background(color = MaterialTheme.colorScheme.surface)
+    ) {
+        Row(
+            modifier = Modifier.padding(24.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.AccessTime,
+                contentDescription = stringResource(R.string.working_hours),
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.secondary,
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    .padding(8.dp)
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .padding(start = 16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.working_hours),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+
+                Text(
+                    text = stringResource(R.string.business_hours),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 14.sp
+                )
+
+            }
+        }
+    }
+}
+
+@Composable
+fun WhatsappGroupCard(){
+    Column(
+        modifier = Modifier.background(color = MaterialTheme.colorScheme.surface),
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+    ){
+        Row(
+            modifier = Modifier.padding(24.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Whatsapp,
+                contentDescription = stringResource(R.string.working_hours),
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.secondary,
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    .padding(8.dp)
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .padding(start = 16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.chat_with_us),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                )
+
+                Text(
+                    text = stringResource(R.string.chat_with_us_desc),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 14.sp,
+                )
+            }
+        }
+    }
+}
 
 @Preview(showBackground=true,
     showSystemUi = true)

@@ -60,7 +60,7 @@ fun HomePage(modifier: Modifier = Modifier){
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp)
-            .padding(top = 24.dp, bottom = 128.dp)
+            .padding(top = 16.dp, bottom = 128.dp)
     ) {
         Brander()
         Spacer(Modifier.height(20.dp))

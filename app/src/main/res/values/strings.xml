@@ -29,9 +29,11 @@
     <string name="Phone">Phone</string>
     <string name="phone_number">+918138969095</string>
     <string name="tap_to_call">Tap to call</string>
-    <string name="mailid">kalakshetra@gmail.com</string>
+    <string name="mailid">kalakshetra.events.hub@gmail.com</string>
     <string name="tap_to_email">Tap to email</string>
     <string name="address_line">"First Floor, No. 14/6B, near Govt. Hospital, Mattoor, Kalady, Kerala 683574, India"</string>
     <string name="working_hours">Working Hours</string>
     <string name="business_hours">Monday - Friday: 9:00 AM - 8:00 PM\nSaturday: 10:00 AM - 6:00 PM\nSunday: 2:00 PM - 7:00 PM</string>
+    <string name="chat_with_us">Chat with us</string>
+    <string name="chat_with_us_desc">Click and join our whatsapp group</string>
 </resources>

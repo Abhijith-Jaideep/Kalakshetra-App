@@ -5,6 +5,7 @@ import androidx.compose.material.icons.filled.BookOnline
 import androidx.compose.material.icons.filled.ContactPhone
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -18,4 +19,5 @@ sealed class Screen(
     object Gallery : Screen("gallery", "Gallery", Icons.Default.PhotoLibrary)
     object Booking : Screen("booking", "Booking", Icons.Default.BookOnline)
     object Contact : Screen("contact", "Contact", Icons.Default.ContactPhone)
+    object Profile : Screen(route = "profile", title = "Profile", icon = Icons.Default.Person)
 }

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "51926264849",
+    "project_id": "kalakshetra-app",
+    "storage_bucket": "kalakshetra-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:51926264849:android:e08f17da88e0a1820055b0",
+        "android_client_info": {
+          "package_name": "com.example.kalakshetra"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDTCVWcPTpdZuJ--0qAkyKNT2kbPxfQEuU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
