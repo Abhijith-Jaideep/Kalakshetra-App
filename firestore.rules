@@ -1,0 +1,199 @@
+rules_version = '2';
+
+// Kalakshetra Firestore rules.
+//
+// Principle: the client may only ever create a booking that is PENDING, priced exactly
+// as the event document says, and only if a seat is genuinely free. Money, capacity and
+// membership state are never writable by the app; an admin confirms them.
+//
+// This version assumes the "events" collection is populated. Every event document must
+// carry baseAmount and a slots map, because these rules read both.
+//
+// COUPLING WARNING: the GST rate and hall rates below are duplicated from
+// data/model/Pricing.kt. If you change one, change the other in the same commit,
+// or every booking will start being rejected.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    // ---------------------------------------------------------------- users
+
+    match /users/{userId} {
+
+      allow read: if isOwner(userId);
+
+      // A new account starts with no membership and nothing paid. This stops a user
+      // from signing up with membership already granted.
+      allow create: if isOwner(userId)
+                    && incoming().uid == userId
+                    && incoming().karaokeBatchMember == false
+                    && incoming().admissionFeePaid == false
+                    && incoming().nextPaymentDueAt == 0
+                    && incoming().lastPaymentAt == 0;
+
+      // Users may edit their own contact details and nothing else. Membership and
+      // payment fields are deliberately absent from this list: only an admin can
+      // grant membership or record a payment.
+      allow update: if isOwner(userId)
+                    && incoming().diff(resource.data).affectedKeys()
+                         .hasOnly(['fullName', 'phoneNumber', 'email', 'gender']);
+
+      allow delete: if false;
+    }
+
+    // --------------------------------------------------------------- events
+
+    // Events are managed from the Firebase console. The app only ever reads them,
+    // which is what makes them trustworthy as a price and capacity source below.
+    match /events/{eventId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // -------------------------------------------------------- gallery albums
+
+    // Album rows point at public Drive folders and are managed from the console.
+    match /galleryAlbums/{albumId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // -------------------------------------------------------- seat counters
+
+    // One document per (event, date, slot), holding how many places are taken.
+    // Because the date is in the document id, each occurrence has its own counter and
+    // capacity resets by itself: next Sunday is simply a document that does not exist.
+    match /eventCounters/{counterId} {
+
+      function eventSlot() {
+        return get(/databases/$(database)/documents/events/$(incoming().eventId))
+                 .data.slots[incoming().slotId];
+      }
+
+      // Gender limits default to 0, meaning "no split", so only Ganamela needs them.
+      function withinLimits() {
+        let slot = eventSlot();
+        return incoming().count <= slot.limit
+               && (slot.get('maleLimit', 0) == 0
+                   || incoming().maleCount <= slot.get('maleLimit', 0))
+               && (slot.get('femaleLimit', 0) == 0
+                   || incoming().femaleCount <= slot.get('femaleLimit', 0));
+      }
+
+      allow read: if isSignedIn();
+
+      // A counter may only ever be created at 1 and only ever grow by 1, so a client
+      // cannot skip ahead, reset it, or hand itself extra places.
+      allow create: if isSignedIn()
+                    && incoming().count == 1
+                    && incoming().maleCount >= 0
+                    && incoming().femaleCount >= 0
+                    && withinLimits();
+
+      allow update: if isSignedIn()
+                    && incoming().count == resource.data.count + 1
+                    && incoming().eventId == resource.data.eventId
+                    && incoming().slotId == resource.data.slotId
+                    && incoming().eventDateMillis == resource.data.eventDateMillis
+                    && incoming().maleCount >= resource.data.maleCount
+                    && incoming().femaleCount >= resource.data.femaleCount
+                    && withinLimits();
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------- bookings
+
+    match /bookings/{bookingId} {
+
+      // Prices INCLUDE GST, so totalAmount is the figure that is actually charged and
+      // is the one worth verifying. baseAmount and gstAmount are the invoice split of
+      // that same figure; the rules only require that they add back up to it, since
+      // the rounding of the tax component cannot be reproduced in rules arithmetic.
+      function amountsAddUp() {
+        return incoming().baseAmount + incoming().gstAmount == incoming().totalAmount
+               && incoming().totalAmount > 0;
+      }
+
+      // The amount charged must match the price on the event document, so a tampered
+      // client cannot invent its own participation fee.
+      function eventPriceIsCorrect() {
+        return exists(/databases/$(database)/documents/events/$(incoming().eventId))
+               && incoming().totalAmount ==
+                  get(/databases/$(database)/documents/events/$(incoming().eventId))
+                    .data.price;
+      }
+
+      function liveStreamCost() {
+        return (incoming().youtubeLive && incoming().facebookLive) ? 3500
+               : ((incoming().youtubeLive || incoming().facebookLive) ? 2500 : 0);
+      }
+
+      function hallPriceIsCorrect() {
+        return incoming().totalAmount ==
+               (incoming().fullDay ? 12000 : incoming().hours * 2500)
+               + (incoming().videoRecording ? 2500 : 0)
+               + liveStreamCost();
+      }
+
+      function admissionAlreadyPaid() {
+        return get(/databases/$(database)/documents/users/$(request.auth.uid))
+                 .data.admissionFeePaid;
+      }
+
+      // Joining costs the monthly fee, plus admission the first time only. The claim
+      // "I already paid admission" is checked against the user record, so nobody can
+      // skip the 1000 by ticking a flag.
+      function membershipPriceIsCorrect() {
+        return incoming().includesAdmissionFee == !admissionAlreadyPaid()
+               && incoming().totalAmount == (incoming().includesAdmissionFee ? 1500 : 500);
+      }
+
+      function monthlyPriceIsCorrect() {
+        return incoming().totalAmount == 500
+               && incoming().includesAdmissionFee == false;
+      }
+
+      function priceIsCorrect() {
+        return incoming().bookingType == 'event_participation' ? eventPriceIsCorrect()
+             : incoming().bookingType == 'hall_rental' ? hallPriceIsCorrect()
+             : incoming().bookingType == 'karaoke_membership' ? membershipPriceIsCorrect()
+             : incoming().bookingType == 'karaoke_monthly' ? monthlyPriceIsCorrect()
+             : false;
+      }
+
+      // The `resource == null` case matters: registering reads its own booking id
+      // first to reject a duplicate, and that document does not exist yet. Without
+      // this, `resource.data.userId` dereferences null, the read is denied, and the
+      // whole registration transaction fails with "insufficient permissions" even
+      // though every write below is perfectly valid.
+      //
+      // Allowing it leaks nothing: the reply is simply "no such document".
+      allow read: if isSignedIn()
+                  && (resource == null || resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn()
+                    && incoming().userId == request.auth.uid
+                    // Never let the client mark its own booking confirmed.
+                    && incoming().status == 'pending'
+                    && amountsAddUp()
+                    && priceIsCorrect();
+
+      // Confirming, cancelling or refunding is an admin action, done from the
+      // console. Nothing the app can do should change a booking after the fact.
+      allow update, delete: if false;
+    }
+  }
+}

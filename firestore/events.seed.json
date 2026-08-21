@@ -1,0 +1,116 @@
+﻿{
+  "_comment": [
+    "Seed data for the Firestore 'events' collection.",
+    "Each top-level key is the DOCUMENT ID and must be used exactly, because bookings",
+    "reference it as eventId and the security rules look up events/{eventId}.",
+    "",
+    "Types matter in the Firestore console:",
+    "  live, bookable            -> boolean",
+    "  baseAmount, dayOfWeek,    -> number",
+    "  weekOfMonth, sortOrder,",
+    "  limit, maleLimit, femaleLimit",
+    "  everything else           -> string, except slots which is a map of maps",
+    "",
+    "dayOfWeek follows java.util.Calendar: Sunday = 1 ... Saturday = 7, 0 = unused.",
+    "recurrence is one of: weekly, monthly_nth_weekday, on_request."
+  ],
+
+  "aarkum-paadam": {
+    "title": "Aarkum Paadam",
+    "description": "Live music program with YouTube streaming, open to all.",
+    "day": "Every Sunday",
+    "time": "10:00 AM - 1:00 PM and 2:00 PM - 5:00 PM",
+    "location": "Main Stage",
+    "category": "Live Stream",
+    "live": true,
+    "bookable": true,
+    "price": 100,
+    "recurrence": "weekly",
+    "dayOfWeek": 1,
+    "weekOfMonth": 0,
+    "sortOrder": 1,
+    "imageUrl": "",
+    "slots": {
+      "slot1": {
+        "label": "10:00 AM - 1:00 PM",
+        "limit": 15
+      },
+      "slot2": {
+        "label": "2:00 PM - 5:00 PM",
+        "limit": 20
+      }
+    }
+  },
+
+  "ganamela": {
+    "title": "Ganamela",
+    "description": "Monthly music gathering with a limited performer line-up.",
+    "day": "Every 2nd Saturday",
+    "time": "2:00 PM - 5:00 PM",
+    "location": "Main Stage",
+    "category": "Monthly",
+    "live": false,
+    "bookable": true,
+    "price": 600,
+    "recurrence": "monthly_nth_weekday",
+    "dayOfWeek": 7,
+    "weekOfMonth": 2,
+    "sortOrder": 2,
+    "imageUrl": "",
+    "slots": {
+      "slot1": {
+        "label": "2:00 PM - 5:00 PM",
+        "limit": 10,
+        "maleLimit": 6,
+        "femaleLimit": 4
+      }
+    }
+  },
+
+  "special-event": {
+    "title": "Special Event",
+    "description": "Occasional special programs with limited participation.",
+    "day": "Announced monthly",
+    "time": "2:00 PM - 5:00 PM",
+    "location": "Main Stage",
+    "category": "Special",
+    "live": false,
+    "bookable": true,
+    "price": 600,
+    "recurrence": "on_request",
+    "dayOfWeek": 0,
+    "weekOfMonth": 0,
+    "sortOrder": 3,
+    "imageUrl": "",
+    "slots": {
+      "slot1": {
+        "label": "2:00 PM - 5:00 PM",
+        "limit": 10
+      }
+    }
+  },
+
+  "kelkkatha-shabdam": {
+    "title": "Kelkkatha Shabdam",
+    "description": "One hour interview program, recorded for broadcast.",
+    "day": "By appointment",
+    "time": "1 hour",
+    "location": "Studio",
+    "category": "Interview",
+    "live": false,
+    "bookable": true,
+    "price": 5000,
+    "recurrence": "on_request",
+    "dayOfWeek": 0,
+    "weekOfMonth": 0,
+    "sortOrder": 4,
+    "imageUrl": "",
+    "slots": {
+      "slot1": {
+        "label": "1 hour session",
+        "limit": 1
+      }
+    }
+  }
+}
+
