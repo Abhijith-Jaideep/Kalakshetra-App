@@ -8,6 +8,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 
 @Composable
@@ -34,6 +35,13 @@ fun BottomNavigationBar(navController: NavController) {
                 selected = currentRoute == screen.route,
                 onClick = {
                     navController.navigate(screen.route) {
+                        // Without popUpTo, every tab tap pushed a new entry and Back
+                        // walked the user's whole browsing history instead of leaving
+                        // the app. saveState/restoreState keep each tab's scroll
+                        // position and form state across switches.
+                        popUpTo(navController.graph.findStartDestination().id) {
+                            saveState = true
+                        }
                         launchSingleTop = true
                         restoreState = true
                     }
@@ -45,7 +53,7 @@ fun BottomNavigationBar(navController: NavController) {
                     )
                 },
                 label = {
-                    Text(screen.title)
+                    Text(screen.navLabel)
                 },
                 colors = bottomNavColors()
             )

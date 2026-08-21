@@ -2,4 +2,15 @@
 <resources>
 
     <style name="Theme.Kalakshetra" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!--
+      Applied to the launcher activity so the very first frame is Kalakshetra's own
+      black-and-gold rather than a blank system window. postSplashScreenTheme swaps
+      back to the normal theme as soon as the activity starts.
+    -->
+    <style name="Theme.Kalakshetra.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/brand_black</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.Kalakshetra</item>
+    </style>
 </resources>

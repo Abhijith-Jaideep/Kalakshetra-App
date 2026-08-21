@@ -1,12 +1,22 @@
 <resources>
     <string name="app_name">Kalakshetra</string>
+    <!-- Display title used on the login and home screens. -->
+    <string name="app_title">The Kalakshetra</string>
 <!--HomePage-->
     <string name="logo_content_description">Kalakshetra Logo</string>
     <string name="events_hub">Events Hub</string>
-    <string name="subscribers">Subscribers</string>
+    <string name="subscribers">Members</string>
     <string name="events">Events</string>
     <string name="years">Years</string>
-    <string name="next_live_event">Next Live Event</string>
+    <string name="next_live_event">Live Event</string>
+    <!--
+      The YouTube channel whose live stream plays on the home screen. Find it at
+      YouTube Studio > Settings > Channel > Advanced, or in the channel URL after
+      /channel/. Leave blank to hide the player entirely.
+    -->
+    <!-- The Kalakshetra Events Hub - Kalady (@Kalakshetra-f9r3r) -->
+    <string name="youtube_channel_id">UCCMXYgKOppyYPYuOPqC19GA</string>
+    <string name="live_stream">Live Stream</string>
     <string name="status_live">LIVE</string>
     <string name="about_us_title">About Us</string>
     <string name="about_us_description">Welcome to Kalakshetra, a premier center for arts and cultural activities.
@@ -35,5 +45,12 @@
     <string name="working_hours">Working Hours</string>
     <string name="business_hours">Monday - Friday: 9:00 AM - 8:00 PM\nSaturday: 10:00 AM - 6:00 PM\nSunday: 2:00 PM - 7:00 PM</string>
     <string name="chat_with_us">Chat with us</string>
-    <string name="chat_with_us_desc">Click and join our whatsapp group</string>
+    <string name="chat_with_us_desc">Tap to join our WhatsApp group</string>
+    <!-- Group invite link. Replace this if the group is ever recreated. -->
+    <string name="whatsapp_group_link">https://chat.whatsapp.com/KqPIfxu8XQs3gnBkMLF2qm</string>
+<!--    Launch notice-->
+    <string name="beta_title">Newly launched</string>
+    <string name="beta_message">This app has just been released, so you may run into the odd problem. If something does not work, please tell us and we will fix it.</string>
+    <string name="beta_action">Tap to report an issue</string>
+    <string name="beta_email_subject">Kalakshetra app - issue report</string>
 </resources>

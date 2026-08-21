@@ -3,7 +3,6 @@ package com.example.kalakshetra.ui.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +28,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -47,13 +51,50 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.kalakshetra.R
+import com.example.kalakshetra.data.model.Booking
+import com.example.kalakshetra.data.model.BookingType
 import com.example.kalakshetra.data.model.Event
+import com.example.kalakshetra.data.repository.BookingRepository
 import com.example.kalakshetra.data.repository.EventRepository
+import com.example.kalakshetra.ui.components.LaunchNoticeCard
+import com.example.kalakshetra.ui.components.LiveStreamCard
 import com.example.kalakshetra.ui.theme.KalakshetraTheme
 
 @Composable
 fun HomePage(modifier: Modifier = Modifier){
-    val eventList: List<Event> = EventRepository().getEvents()
+    val eventRepository = remember { EventRepository() }
+    val bookingRepository = remember { BookingRepository() }
+
+    // The card always shows. If the user has registered it shows their booking; if not
+    // it points them at whichever event is coming up soonest.
+    var events by remember { mutableStateOf<List<Event>>(emptyList()) }
+    var registeredBooking by remember { mutableStateOf<Booking?>(null) }
+
+    LaunchedEffect(Unit) {
+        // The home page still reads fine without these, so failures leave the card in
+        // its empty state rather than blocking the whole screen.
+        eventRepository.getEvents(
+            onSuccess = { events = it },
+            onError = { }
+        )
+
+        bookingRepository.getUserBookings(
+            onSuccess = { bookings ->
+                registeredBooking = bookings.firstOrNull {
+                    it.bookingType == BookingType.EVENT_PARTICIPATION
+                }
+            },
+            onError = { }
+        )
+    }
+
+    val registeredEvent = remember(events, registeredBooking) {
+        registeredBooking?.let { booking ->
+            events.firstOrNull { it.id == booking.eventId }
+        }
+    }
+
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -64,15 +105,33 @@ fun HomePage(modifier: Modifier = Modifier){
     ) {
         Brander()
         Spacer(Modifier.height(20.dp))
-        Badges()
+        Badges(eventCount = events.size)
         Spacer(Modifier.height(20.dp))
-        NextLiveEvent(eventList[0])
+        NextEventCard(
+            registeredEvent = registeredEvent,
+            registeredBooking = registeredBooking
+        )
         Spacer(Modifier.height(20.dp))
+
+        // Hidden entirely until a channel id is configured.
+        val channelId = stringResource(R.string.youtube_channel_id)
+
+        if (channelId.isNotBlank()) {
+            // The card checks whether the channel is broadcasting and shows the
+            // in-app player only when it is; otherwise its own "not live" card.
+            LiveStreamCard(
+                channelId = channelId,
+                title = stringResource(R.string.live_stream)
+            )
+            Spacer(Modifier.height(20.dp))
+        }
         AboutUsCard()
         Spacer(Modifier.height(20.dp))
         FeatureGrid()
         Spacer(Modifier.height(20.dp))
         OurMission()
+        Spacer(Modifier.height(20.dp))
+        LaunchNoticeCard()
     }
 }
 
@@ -128,48 +187,50 @@ fun Brander(modifier: Modifier = Modifier){
                 }
             }
         }
+        // Two separate Texts rather than one annotated string: "The Kalakshetra" wraps
+        // onto two lines, and a single Text cannot give the title and the subtitle
+        // different line heights, so the wrapped title lines collided.
         Text(
+            text = stringResource(R.string.app_title),
             modifier = Modifier.fillMaxWidth(),
-            text = buildAnnotatedString {
-                withStyle(
-                    style = SpanStyle(
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 50.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                ) {
-                    append(stringResource(R.string.app_name)+"\n")
-                }
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 42.sp,
+            lineHeight = 50.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
 
-                withStyle(
-                    style = SpanStyle(
-                        color = MaterialTheme.colorScheme.secondary,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Normal
-                    )
-                ) {
-                    append(stringResource(R.string.events_hub))
-                }
-            },
+        Text(
+            text = stringResource(R.string.events_hub),
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.secondary,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Normal,
             textAlign = TextAlign.Center
         )
     }
 }
 
 @Composable
-fun Badges(modifier: Modifier = Modifier) {
+fun Badges(
+    eventCount: Int,
+    modifier: Modifier = Modifier
+) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.fillMaxWidth()
     ) {
         BadgeCard(
-            number = "500+",
+            // A headline figure, not a live count. The app deliberately does not
+            // count user accounts: the security rules stop anyone reading other
+            // people's documents, and that is worth more than an accurate badge.
+            number = "200+",
             label = stringResource(R.string.subscribers),
             modifier = Modifier.weight(1f)
         )
 
         BadgeCard(
-            number = "10+",
+            number = if (eventCount > 0) "$eventCount" else "-",
             label = stringResource(R.string.events),
             modifier = Modifier.weight(1f)
         )
@@ -182,21 +243,41 @@ fun Badges(modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * Always present on the home page: either the event this user registered for, or a
+ * note that they have not registered. Deliberately says nothing about other events.
+ */
 @Composable
-fun NextLiveEvent(event: Event,modifier: Modifier = Modifier){
+fun NextEventCard(
+    registeredEvent: Event?,
+    registeredBooking: Booking?,
+    modifier: Modifier = Modifier
+) {
+    if (registeredEvent != null) {
+        MyNextEvent(
+            event = registeredEvent,
+            booking = registeredBooking,
+            modifier = modifier
+        )
+        return
+    }
+
     Card(
-        modifier = Modifier
-            .border(width = 2.dp,color = MaterialTheme.colorScheme.outline, shape = RoundedCornerShape(10.dp))
-        ,
+        modifier = modifier
+            .fillMaxWidth()
+            .border(
+                width = 2.dp,
+                color = MaterialTheme.colorScheme.outline,
+                shape = RoundedCornerShape(10.dp)
+            ),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         )
-    ){
+    ) {
         Column(
             Modifier
-                .background(
-                    brush = homeCardGradient()
-                )
+                .fillMaxWidth()
+                .background(brush = homeCardGradient())
                 .padding(16.dp)
         ) {
             Text(
@@ -205,7 +286,54 @@ fun NextLiveEvent(event: Event,modifier: Modifier = Modifier){
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
             )
+
             Spacer(Modifier.height(8.dp))
+
+            Text(
+                text = "You have not registered for any event.",
+                color = MaterialTheme.colorScheme.secondary,
+                fontSize = 14.sp
+            )
+        }
+    }
+}
+
+/**
+ * The event this user is registered for, with the slot they booked.
+ */
+@Composable
+private fun MyNextEvent(
+    event: Event,
+    booking: Booking?,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .border(
+                width = 2.dp,
+                color = MaterialTheme.colorScheme.outline,
+                shape = RoundedCornerShape(10.dp)
+            ),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(brush = homeCardGradient())
+                .padding(16.dp)
+        ) {
+            Text(
+                text = "Your Next Event",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(Modifier.height(8.dp))
+
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
@@ -215,15 +343,37 @@ fun NextLiveEvent(event: Event,modifier: Modifier = Modifier){
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
-                Text(
-                    text = if(event.isLive) stringResource(R.string.status_live)  else "",
-                    color = MaterialTheme.colorScheme.primary
-                )
+
+                if (event.live) {
+                    Text(
+                        text = stringResource(R.string.status_live),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
+
             Text(
                 text = "${event.day}, ${event.time}",
                 color = MaterialTheme.colorScheme.primary
             )
+
+            booking?.selectedTimeSlot?.takeIf { it.isNotEmpty() }?.let { slot ->
+                Spacer(Modifier.height(4.dp))
+
+                Text(
+                    text = "Your slot: $slot",
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontSize = 14.sp
+                )
+            }
+
+            booking?.status?.takeIf { it.isNotEmpty() }?.let { status ->
+                Text(
+                    text = "Status: ${status.replaceFirstChar { it.uppercase() }}",
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontSize = 14.sp
+                )
+            }
         }
     }
 }
@@ -240,6 +390,7 @@ fun AboutUsCard() {
     ) {
         Column(
             modifier = Modifier
+                .fillMaxWidth()
                 .background(
                     brush = homeCardGradient()
                 )
@@ -402,6 +553,7 @@ fun OurMission(){
     ){
         Column(
             modifier = Modifier
+                .fillMaxWidth()
                 .background(
                     brush = homeCardGradient()
                 )
@@ -478,23 +630,14 @@ fun BadgeCard(
 }
 @Composable
 fun homeCardGradient(): Brush {
-    return if (isSystemInDarkTheme()) {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color(0xFF2A2A2A),
-                Color(0xFF111111),
-                Color.Black
-            )
-        )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color(0xFFFFF8E1),
-                Color(0xFFFFF3C4),
-                Color(0xFFFFECB3)
-            )
-        )
-    }
+    // Derived from the active colour scheme, NOT isSystemInDarkTheme(). The latter
+    // reads the phone's setting and so ignored the in-app light/dark toggle, leaving
+    // these cards on the wrong palette whenever the two disagreed.
+    val colors = MaterialTheme.colorScheme
+
+    return Brush.verticalGradient(
+        colors = listOf(colors.surface, colors.background)
+    )
 }
 
 @Preview(showBackground=true,

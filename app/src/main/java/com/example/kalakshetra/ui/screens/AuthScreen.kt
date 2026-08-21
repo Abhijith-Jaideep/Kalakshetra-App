@@ -1,16 +1,21 @@
 package com.example.kalakshetra.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -26,13 +31,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.kalakshetra.R
+import com.example.kalakshetra.data.model.Gender
 import com.example.kalakshetra.data.repository.AuthRepository
 
 @Composable
@@ -48,6 +60,7 @@ fun AuthScreen(
     var phoneNumber by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var gender by remember { mutableStateOf("") }
 
     var errorMessage by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
@@ -60,8 +73,32 @@ fun AuthScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.Center
     ) {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(120.dp)
+                    .border(
+                        width = 3.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.logo),
+                    contentDescription = stringResource(R.string.logo_content_description),
+                    modifier = Modifier.size(120.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
         Text(
-            text = "Kalakshetra",
+            text = stringResource(R.string.app_title),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 38.sp,
             fontWeight = FontWeight.Bold,
@@ -134,7 +171,17 @@ fun AuthScreen(
                             phoneNumber = it
                             errorMessage = ""
                         },
-                        label = "Phone Number"
+                        label = "Phone Number",
+                        keyboardType = KeyboardType.Phone
+                    )
+
+                    GenderPicker(
+                        selectedGender = gender,
+                        onGenderSelected = {
+                            gender = it
+                            errorMessage = ""
+                        },
+                        enabled = !isLoading
                     )
                 }
 
@@ -144,7 +191,8 @@ fun AuthScreen(
                         email = it
                         errorMessage = ""
                     },
-                    label = "Email"
+                    label = "Email",
+                    keyboardType = KeyboardType.Email
                 )
 
                 AuthTextField(
@@ -179,6 +227,11 @@ fun AuthScreen(
                                 errorMessage = "Please fill all fields"
                                 return@Button
                             }
+
+                            if (gender.isBlank()) {
+                                errorMessage = "Please select your gender"
+                                return@Button
+                            }
                         } else {
                             if (email.isBlank() || password.isBlank()) {
                                 errorMessage = "Please enter email and password"
@@ -199,6 +252,7 @@ fun AuthScreen(
                                 phoneNumber = phoneNumber,
                                 email = email,
                                 password = password,
+                                gender = gender,
                                 onSuccess = {
                                     isLoading = false
                                     onAuthSuccess()
@@ -264,12 +318,93 @@ fun AuthScreen(
     }
 }
 
+/**
+ * Collected at signup because two rules depend on it: the Pink Batch is ladies only,
+ * and Ganamela has a 6 male / 4 female split. Without it those limits cannot be applied.
+ */
+@Composable
+private fun GenderPicker(
+    selectedGender: String,
+    onGenderSelected: (String) -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = "Gender",
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(Gender.MALE to "Male", Gender.FEMALE to "Female").forEach { (value, label) ->
+                val selected = selectedGender == value
+
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .border(
+                            width = if (selected) 2.dp else 1.dp,
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.outline
+                            },
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .clickable(enabled = enabled) { onGenderSelected(value) }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .border(
+                                width = 2.dp,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.outline
+                                },
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (selected) {
+                            Box(
+                                modifier = Modifier
+                                    .size(9.dp)
+                                    .background(
+                                        color = MaterialTheme.colorScheme.primary,
+                                        shape = CircleShape
+                                    )
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.padding(horizontal = 5.dp))
+
+                    Text(
+                        text = label,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 15.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun AuthTextField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
-    isPassword: Boolean = false
+    isPassword: Boolean = false,
+    keyboardType: KeyboardType = KeyboardType.Text
 ) {
     OutlinedTextField(
         value = value,
@@ -279,6 +414,13 @@ fun AuthTextField(
         },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
+        // Masking the text is not enough on its own: without telling the IME this is a
+        // password, the keyboard still offers suggestions and autocorrect, and what is
+        // typed can appear in the suggestion strip.
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (isPassword) KeyboardType.Password else keyboardType,
+            autoCorrectEnabled = if (isPassword) false else null
+        ),
         visualTransformation = if (isPassword) {
             PasswordVisualTransformation()
         } else {

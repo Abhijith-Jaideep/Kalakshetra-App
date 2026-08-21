@@ -1,8 +1,10 @@
 package com.example.kalakshetra.ui.screens
 
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -276,8 +278,27 @@ fun WorkingHoursCard(){
 
 @Composable
 fun WhatsappGroupCard(){
+    val context = LocalContext.current
+    val groupLink = stringResource(R.string.whatsapp_group_link)
+
     Column(
-        modifier = Modifier.background(color = MaterialTheme.colorScheme.surface),
+        modifier = Modifier
+            .background(color = MaterialTheme.colorScheme.surface)
+            .clickable {
+                // Opens WhatsApp if installed, otherwise the invite page in a browser.
+                // Wrapped because a device with neither would otherwise crash the app.
+                try {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse(groupLink))
+                    )
+                } catch (exception: ActivityNotFoundException) {
+                    Toast.makeText(
+                        context,
+                        "Could not open WhatsApp on this device.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
     ){
         Row(
