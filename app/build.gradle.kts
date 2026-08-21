@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,18 +7,56 @@ plugins {
     id("com.google.gms.google-services")
 }
 
+// Secrets live in local.properties, which is gitignored, so keys stay out of the repo.
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+
 android {
     namespace = "com.example.kalakshetra"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.kalakshetra"
+        // The published identity of the app. Cannot contain "com.example", which the
+        // Play Store rejects. Changing this requires a matching Android app in the
+        // Firebase project, because google-services.json is keyed to it.
+        //
+        // namespace above stays com.example.kalakshetra: that only names the generated
+        // R class and Kotlin package, and renaming it would touch every source file
+        // for no functional gain.
+        applicationId = "com.kalakshetra.eventshub"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Set driveApiKey in local.properties. Empty means the gallery shows a
+        // "not configured" message rather than failing at runtime.
+        buildConfigField(
+            "String",
+            "DRIVE_API_KEY",
+            "\"${localProperties.getProperty("driveApiKey", "")}\""
+        )
+
+        // Razorpay's key id is public by design and is safe in the app. The key SECRET
+        // must never appear here: it lives only in Apps Script Script Properties.
+        buildConfigField(
+            "String",
+            "RAZORPAY_KEY_ID",
+            "\"${localProperties.getProperty("razorpayKeyId", "")}\""
+        )
+
+        // The /exec URL of the Apps Script web app that creates and verifies orders.
+        buildConfigField(
+            "String",
+            "PAYMENTS_ENDPOINT",
+            "\"${localProperties.getProperty("paymentsEndpoint", "")}\""
+        )
     }
 
     buildTypes {
@@ -37,6 +77,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -57,6 +98,10 @@ dependencies {
     implementation(libs.material3)
     implementation(libs.ui)
     testImplementation(libs.junit)
+    // org.json ships with Android, and its unit-test stub throws on every
+    // call ("not mocked"). This puts a real implementation on the test
+    // classpath so JSON parsing can be tested off-device.
+    testImplementation("org.json:json:20240303")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
@@ -72,4 +117,8 @@ dependencies {
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
+    implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("com.razorpay:checkout:1.6.40")
+    implementation("androidx.core:core-splashscreen:1.0.1")
+    implementation("com.pierfrancescosoffritti.androidyoutubeplayer:core:12.1.0")
 }

@@ -2,6 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!--
+      Firebase merges this in too, but the app now makes its own network calls
+      (Google Drive, the YouTube embed), so declare it explicitly.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -15,7 +22,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.Kalakshetra">
+            android:theme="@style/Theme.Kalakshetra.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
