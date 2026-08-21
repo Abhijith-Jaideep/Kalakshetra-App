@@ -14,6 +14,7 @@ class AuthRepository {
         phoneNumber: String,
         email: String,
         password: String,
+        gender: String,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
@@ -30,7 +31,10 @@ class AuthRepository {
                     uid = uid,
                     fullName = fullName,
                     phoneNumber = phoneNumber,
-                    email = email
+                    email = email,
+                    // Needed for the ladies-only batch and for events with a
+                    // gender-split capacity, such as Ganamela.
+                    gender = gender
                 )
 
                 firestore.collection("users")
@@ -40,6 +44,11 @@ class AuthRepository {
                         onSuccess()
                     }
                     .addOnFailureListener { exception ->
+                        // The Auth account already exists by this point. Remove it so
+                        // the email is not left claimed by an account with no profile,
+                        // which would make signing up again fail with
+                        // "email already in use".
+                        result.user?.delete()
                         onError(exception.message ?: "Failed to save user profile")
                     }
             }
@@ -60,6 +69,29 @@ class AuthRepository {
             }
             .addOnFailureListener { exception ->
                 onError(exception.message ?: "Login failed")
+            }
+    }
+
+    /** Loads the signed-in user's profile document, used to prefill booking forms. */
+    fun getCurrentUser(
+        onSuccess: (User?) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val uid = auth.currentUser?.uid
+
+        if (uid == null) {
+            onError("You must be logged in")
+            return
+        }
+
+        firestore.collection("users")
+            .document(uid)
+            .get()
+            .addOnSuccessListener { document ->
+                onSuccess(document.toObject(User::class.java))
+            }
+            .addOnFailureListener { exception ->
+                onError(exception.message ?: "Failed to load profile")
             }
     }
 
