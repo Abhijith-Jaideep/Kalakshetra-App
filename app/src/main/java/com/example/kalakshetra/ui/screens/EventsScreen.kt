@@ -13,29 +13,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.kalakshetra.R
 import com.example.kalakshetra.data.model.Event
+import com.example.kalakshetra.data.model.KaraokeMembershipPricing
 import com.example.kalakshetra.data.repository.EventRepository
 import com.example.kalakshetra.ui.components.EventCard
 
@@ -43,214 +37,173 @@ import com.example.kalakshetra.ui.components.EventCard
 fun EventsScreen(
     modifier: Modifier = Modifier
 ) {
-    val eventList: List<Event> = EventRepository().getEvents()
+    val eventRepository = remember { EventRepository() }
 
-    var selectedEvent by remember {
-        mutableStateOf<Event?>(null)
-    }
+    var events by remember { mutableStateOf<List<Event>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var errorMessage by remember { mutableStateOf("") }
+    var selectedEvent by remember { mutableStateOf<Event?>(null) }
+    var showKaraokeMembership by remember { mutableStateOf(false) }
 
-    if (selectedEvent == null) {
-        LazyColumn(
-            modifier = modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(bottom = 120.dp)
-        ) {
-            item {
-                Text(
-                    text = "Events",
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "Explore Kalakshetra programs and book your participation.",
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontSize = 14.sp
-                )
-            }
-
-            items(eventList) { event ->
-                EventCard(
-                    event = event,
-                    onBookClick = {
-                        selectedEvent = event
-                    }
-                )
-            }
-        }
-    } else {
-        EventBookingForm(
-            event = selectedEvent!!,
-            onBackClick = {
-                selectedEvent = null
+    LaunchedEffect(Unit) {
+        eventRepository.getEvents(
+            onSuccess = {
+                events = it
+                isLoading = false
+            },
+            onError = {
+                errorMessage = it
+                isLoading = false
             }
         )
     }
-}
 
+    val event = selectedEvent
 
+    if (event != null) {
+        EventBookingScreen(
+            event = event,
+            onBackClick = { selectedEvent = null },
+            modifier = modifier
+        )
+        return
+    }
 
-@Composable
-fun EventBookingForm(
-    event: Event,
-    onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var fullName by remember { mutableStateOf("") }
-    var phoneNumber by remember { mutableStateOf("") }
-    var selectedSlot by remember { mutableStateOf("") }
-    var paymentDate by remember { mutableStateOf("") }
-    var amountPaid by remember { mutableStateOf("") }
+    if (showKaraokeMembership) {
+        KaraokeMembershipScreen(
+            onBackClick = { showKaraokeMembership = false },
+            modifier = modifier
+        )
+        return
+    }
 
-    Column(
+    LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp)
-            .padding(bottom = 120.dp)
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(bottom = 120.dp)
     ) {
-        Text(
-            text = "← Back to Events",
-            color = MaterialTheme.colorScheme.primary,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.clickable {
-                onBackClick()
-            }
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(
-            text = "Book Event",
-            color = MaterialTheme.colorScheme.primary,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = event.title,
-            color = MaterialTheme.colorScheme.secondary,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Medium
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outline,
-                    shape = RoundedCornerShape(16.dp)
-                ),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
+        item {
+            Text(
+                text = "Events Registration",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold
             )
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Text(
-                    text = "Participation Details",
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold
-                )
 
-                BookingTextField(
-                    value = fullName,
-                    onValueChange = { fullName = it },
-                    label = "Full Name *"
-                )
+            Spacer(modifier = Modifier.height(8.dp))
 
-                BookingTextField(
-                    value = phoneNumber,
-                    onValueChange = { phoneNumber = it },
-                    label = "WhatsApp Number *"
-                )
+            Text(
+                text = "Explore Kalakshetra programs and register your participation.",
+                color = MaterialTheme.colorScheme.secondary,
+                fontSize = 14.sp
+            )
+        }
 
-                BookingTextField(
-                    value = selectedSlot,
-                    onValueChange = { selectedSlot = it },
-                    label = "Preferred Slot"
-                )
+        item {
+            KaraokeBatchesCard(
+                onClick = { showKaraokeMembership = true }
+            )
+        }
 
-                BookingTextField(
-                    value = paymentDate,
-                    onValueChange = { paymentDate = it },
-                    label = "Payment Date"
-                )
+        when {
+            isLoading -> item {
+                StatusText(text = "Loading events...")
+            }
 
-                BookingTextField(
-                    value = amountPaid,
-                    onValueChange = { amountPaid = it },
-                    label = "Amount Paid including GST"
+            errorMessage.isNotEmpty() -> item {
+                StatusText(
+                    text = errorMessage,
+                    isError = true
                 )
+            }
 
-                Text(
-                    text = "Evening tea and snacks are complimentary.",
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontSize = 13.sp
+            events.isEmpty() -> item {
+                StatusText(text = "No events are open for registration right now.")
+            }
+
+            else -> items(events) { eventItem ->
+                EventCard(
+                    event = eventItem,
+                    onBookClick = { selectedEvent = eventItem }
                 )
-
-                Button(
-                    onClick = {
-                        // Later: save this event booking to Firestore
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Text(
-                        text = "Submit Event Booking",
-                        fontWeight = FontWeight.Bold
-                    )
-                }
             }
         }
     }
 }
 
+/**
+ * Entry point to the karaoke membership flow. Batches are a recurring membership rather
+ * than a one-off registration, so they sit apart from the event cards.
+ */
 @Composable
-fun BookingTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier,
-    singleLine: Boolean = true
+private fun KaraokeBatchesCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = {
-            Text(text = label)
-        },
-        modifier = modifier.fillMaxWidth(),
-        singleLine = singleLine,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = MaterialTheme.colorScheme.primary,
-            unfocusedTextColor = MaterialTheme.colorScheme.primary,
-            focusedBorderColor = MaterialTheme.colorScheme.outline,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-            focusedLabelColor = MaterialTheme.colorScheme.primary,
-            unfocusedLabelColor = MaterialTheme.colorScheme.secondary,
-            cursorColor = MaterialTheme.colorScheme.primary
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline,
+                shape = RoundedCornerShape(16.dp)
+            )
+            .clickable { onClick() },
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
         )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = "Karaoke Practice Batches",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = "General and Pink batches, every Tuesday and Friday.",
+                color = MaterialTheme.colorScheme.secondary,
+                fontSize = 14.sp
+            )
+
+            Text(
+                text = "₹${KaraokeMembershipPricing.ADMISSION_FEE} admission + " +
+                    "₹${KaraokeMembershipPricing.MONTHLY_FEE} monthly",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium
+            )
+
+            Text(
+                text = "Tap to join or manage membership →",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatusText(
+    text: String,
+    isError: Boolean = false
+) {
+    Text(
+        text = text,
+        color = if (isError) {
+            MaterialTheme.colorScheme.error
+        } else {
+            MaterialTheme.colorScheme.secondary
+        },
+        fontSize = 14.sp
     )
 }

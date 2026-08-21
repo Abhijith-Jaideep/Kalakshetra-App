@@ -1,0 +1,650 @@
+package com.example.kalakshetra.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.kalakshetra.data.model.Booking
+import com.example.kalakshetra.data.model.BookingType
+import com.example.kalakshetra.data.model.HallPricing
+import com.example.kalakshetra.data.model.Pricing
+import com.example.kalakshetra.data.repository.AuthRepository
+import com.example.kalakshetra.data.repository.BookingRepository
+import com.example.kalakshetra.ui.components.BookingDateField
+import com.example.kalakshetra.ui.components.BookingTextField
+import com.example.kalakshetra.ui.components.formatBookingDate
+import com.example.kalakshetra.ui.components.formatLocalDate
+
+/**
+ * Hall / studio booking.
+ *
+ * The hourly and full-day rates already cover the hall, sound system and AC, so the
+ * only extras offered are recording and live streaming.
+ */
+@Composable
+fun StudioBookingScreen(
+    modifier: Modifier = Modifier
+) {
+    val authRepository = remember { AuthRepository() }
+    val bookingRepository = remember { BookingRepository() }
+
+    var organization by remember { mutableStateOf("") }
+    var contactNumber by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var eventType by remember { mutableStateOf("") }
+    var eventDateMillis by remember { mutableStateOf<Long?>(null) }
+    var hoursText by remember { mutableStateOf("") }
+    var fullDay by remember { mutableStateOf(false) }
+
+    var videoRecording by remember { mutableStateOf(false) }
+    var youtubeLive by remember { mutableStateOf(false) }
+    var facebookLive by remember { mutableStateOf(false) }
+
+    var isSubmitting by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf("") }
+    var confirmedBooking by remember { mutableStateOf<Booking?>(null) }
+
+    LaunchedEffect(Unit) {
+        authRepository.getCurrentUser(
+            onSuccess = { user ->
+                if (user != null) {
+                    if (organization.isEmpty()) organization = user.fullName
+                    if (contactNumber.isEmpty()) contactNumber = user.phoneNumber
+                    if (email.isEmpty()) email = user.email
+                }
+            },
+            onError = { }
+        )
+    }
+
+    val hours = hoursText.toIntOrNull() ?: 0
+
+    val totalAmount = HallPricing.totalFor(
+        hours = hours,
+        fullDay = fullDay,
+        videoRecording = videoRecording,
+        youtubeLive = youtubeLive,
+        facebookLive = facebookLive
+    )
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp)
+            .padding(bottom = 120.dp)
+    ) {
+        Text(
+            text = "Studio Booking",
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Book the hall for your event. Rate includes hall, sound system and AC.",
+            color = MaterialTheme.colorScheme.secondary,
+            fontSize = 14.sp
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        val booking = confirmedBooking
+
+        if (booking != null) {
+            StudioConfirmationCard(
+                booking = booking,
+                onDoneClick = { confirmedBooking = null }
+            )
+            return@Column
+        }
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outline,
+                    shape = RoundedCornerShape(16.dp)
+                ),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                BookingTextField(
+                    value = organization,
+                    onValueChange = {
+                        organization = it
+                        errorMessage = ""
+                    },
+                    label = "Organization / Name *",
+                    placeholder = "Enter name",
+                    enabled = !isSubmitting
+                )
+
+                BookingTextField(
+                    value = contactNumber,
+                    onValueChange = {
+                        contactNumber = it
+                        errorMessage = ""
+                    },
+                    label = "Contact *",
+                    placeholder = "Phone number",
+                    enabled = !isSubmitting,
+                    keyboardType = KeyboardType.Phone
+                )
+
+                BookingTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = "Email",
+                    placeholder = "Email address",
+                    enabled = !isSubmitting,
+                    keyboardType = KeyboardType.Email
+                )
+
+                BookingTextField(
+                    value = eventType,
+                    onValueChange = {
+                        eventType = it
+                        errorMessage = ""
+                    },
+                    label = "Event Type *",
+                    placeholder = "e.g. Concert, Workshop, Meeting",
+                    enabled = !isSubmitting
+                )
+
+                BookingDateField(
+                    label = "Event Date *",
+                    selectedDateMillis = eventDateMillis,
+                    onDateSelected = {
+                        eventDateMillis = it
+                        errorMessage = ""
+                    },
+                    enabled = !isSubmitting
+                )
+
+                CheckRow(
+                    label = "Full day booking (₹${HallPricing.FULL_DAY})",
+                    checked = fullDay,
+                    enabled = !isSubmitting,
+                    onCheckedChange = {
+                        fullDay = it
+                        errorMessage = ""
+                    }
+                )
+
+                if (!fullDay) {
+                    BookingTextField(
+                        value = hoursText,
+                        onValueChange = {
+                            hoursText = it.filter { char -> char.isDigit() }
+                            errorMessage = ""
+                        },
+                        label = "Duration in hours *",
+                        placeholder = "e.g. 4",
+                        enabled = !isSubmitting,
+                        keyboardType = KeyboardType.Number
+                    )
+
+                    if (hours >= HallPricing.FULL_DAY_BREAK_EVEN_HOURS) {
+                        Text(
+                            text = "Full day is cheaper at $hours hours. " +
+                                "Tick full day booking to pay ₹${HallPricing.FULL_DAY}.",
+                            color = MaterialTheme.colorScheme.secondary,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Add-ons",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    CheckRow(
+                        label = "Video recording (+₹${HallPricing.VIDEO_RECORDING})",
+                        checked = videoRecording,
+                        enabled = !isSubmitting,
+                        onCheckedChange = { videoRecording = it }
+                    )
+
+                    CheckRow(
+                        label = "YouTube Live",
+                        checked = youtubeLive,
+                        enabled = !isSubmitting,
+                        onCheckedChange = { youtubeLive = it }
+                    )
+
+                    CheckRow(
+                        label = "Facebook Live",
+                        checked = facebookLive,
+                        enabled = !isSubmitting,
+                        onCheckedChange = { facebookLive = it }
+                    )
+
+                    Text(
+                        text = "Live streaming is ₹${HallPricing.LIVE_STREAM_SINGLE} for one " +
+                            "platform, ₹${HallPricing.LIVE_STREAM_COMBINED} for both.",
+                        color = MaterialTheme.colorScheme.secondary,
+                        fontSize = 12.sp
+                    )
+                }
+
+                StudioPaymentSummary(
+                    hours = hours,
+                    fullDay = fullDay,
+                    videoRecording = videoRecording,
+                    youtubeLive = youtubeLive,
+                    facebookLive = facebookLive
+                )
+
+                if (errorMessage.isNotEmpty()) {
+                    Text(
+                        text = errorMessage,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 13.sp
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        val validationError = validateStudioBooking(
+                            organization = organization,
+                            contactNumber = contactNumber,
+                            eventType = eventType,
+                            eventDateMillis = eventDateMillis,
+                            hours = hours,
+                            fullDay = fullDay
+                        )
+
+                        if (validationError != null) {
+                            errorMessage = validationError
+                            return@Button
+                        }
+
+                        isSubmitting = true
+
+                        val newBooking = Booking(
+                            bookingType = BookingType.HALL_RENTAL,
+                            fullName = organization.trim(),
+                            phoneNumber = contactNumber.trim(),
+                            email = email.trim(),
+                            organization = organization.trim(),
+                            eventType = eventType.trim(),
+                            eventDate = formatBookingDate(eventDateMillis!!),
+                            hours = if (fullDay) 0 else hours,
+                            fullDay = fullDay,
+                            videoRecording = videoRecording,
+                            youtubeLive = youtubeLive,
+                            facebookLive = facebookLive,
+                            // Recorded as now: the payment is happening at this moment.
+                            paymentDate = formatLocalDate(System.currentTimeMillis()),
+                            // Rates include GST, so the total is the rate itself.
+                            totalAmount = totalAmount,
+                            gstAmount = Pricing.gstComponentOf(totalAmount),
+                            baseAmount = Pricing.netOf(totalAmount)
+                        )
+
+                        bookingRepository.createBooking(
+                            booking = newBooking,
+                            onSuccess = {
+                                isSubmitting = false
+                                confirmedBooking = newBooking
+                            },
+                            onError = {
+                                isSubmitting = false
+                                errorMessage = it
+                            }
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !isSubmitting,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text(
+                        text = if (isSubmitting) "Submitting..." else "Confirm Studio Booking",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudioPaymentSummary(
+    hours: Int,
+    fullDay: Boolean,
+    videoRecording: Boolean,
+    youtubeLive: Boolean,
+    facebookLive: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val hallCost = HallPricing.baseRate(hours = hours, fullDay = fullDay)
+    val liveCost = HallPricing.liveStreamCost(youtube = youtubeLive, facebook = facebookLive)
+    val recordingCost = if (videoRecording) HallPricing.VIDEO_RECORDING else 0
+
+    val totalAmount = hallCost + recordingCost + liveCost
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline,
+                shape = RoundedCornerShape(14.dp)
+            )
+            .background(
+                color = MaterialTheme.colorScheme.background,
+                shape = RoundedCornerShape(14.dp)
+            )
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = "Payment Summary",
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        AmountRow(
+            label = if (fullDay) "Hall (full day)" else "Hall ($hours hr)",
+            amount = hallCost
+        )
+
+        if (recordingCost > 0) {
+            AmountRow(label = "Video recording", amount = recordingCost)
+        }
+
+        if (liveCost > 0) {
+            AmountRow(
+                label = if (youtubeLive && facebookLive) {
+                    "Live stream (YouTube + Facebook)"
+                } else if (youtubeLive) {
+                    "Live stream (YouTube)"
+                } else {
+                    "Live stream (Facebook)"
+                },
+                amount = liveCost
+            )
+        }
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+        AmountRow(
+            label = "Total Amount",
+            amount = totalAmount,
+            emphasised = true
+        )
+
+        Text(
+            text = "All rates include GST (${Pricing.GST_PERCENT}%) of " +
+                "₹${Pricing.gstComponentOf(totalAmount)}",
+            color = MaterialTheme.colorScheme.secondary,
+            fontSize = 12.sp
+        )
+    }
+}
+
+@Composable
+private fun AmountRow(
+    label: String,
+    amount: Int,
+    emphasised: Boolean = false
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            color = if (emphasised) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.secondary
+            },
+            fontSize = if (emphasised) 16.sp else 14.sp,
+            fontWeight = if (emphasised) FontWeight.Bold else FontWeight.Normal
+        )
+
+        Text(
+            text = "₹$amount",
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = if (emphasised) 16.sp else 14.sp,
+            fontWeight = if (emphasised) FontWeight.Bold else FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+private fun CheckRow(
+    label: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .border(
+                width = if (checked) 2.dp else 1.dp,
+                color = if (checked) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outline
+                },
+                shape = RoundedCornerShape(12.dp)
+            )
+            .clickable(enabled = enabled) { onCheckedChange(!checked) }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(18.dp)
+                .border(
+                    width = 2.dp,
+                    color = if (checked) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outline
+                    },
+                    shape = RoundedCornerShape(4.dp)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (checked) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.padding(horizontal = 6.dp))
+
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 15.sp
+        )
+    }
+}
+
+@Composable
+private fun StudioConfirmationCard(
+    booking: Booking,
+    onDoneClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline,
+                shape = RoundedCornerShape(16.dp)
+            ),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = "Booking submitted",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(56.dp)
+            )
+
+            Text(
+                text = "Booking Submitted",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = "Your studio booking is pending confirmation. Our team will verify " +
+                    "your payment and get in touch.",
+                color = MaterialTheme.colorScheme.secondary,
+                fontSize = 14.sp
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            AmountRow(label = "Total Paid", amount = booking.totalAmount, emphasised = true)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Event Date",
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontSize = 14.sp
+                )
+
+                Text(
+                    text = booking.eventDate,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Button(
+                onClick = onDoneClick,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text(
+                    text = "Done",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Returns an error message, or null when the form is valid.
+ */
+private fun validateStudioBooking(
+    organization: String,
+    contactNumber: String,
+    eventType: String,
+    eventDateMillis: Long?,
+    hours: Int,
+    fullDay: Boolean
+): String? {
+    if (organization.isBlank()) {
+        return "Please enter the organization or name"
+    }
+
+    if (contactNumber.filter { it.isDigit() }.length < 10) {
+        return "Please enter a valid contact number"
+    }
+
+    if (eventType.isBlank()) {
+        return "Please enter the event type"
+    }
+
+    if (eventDateMillis == null) {
+        return "Please select the event date"
+    }
+
+    if (!fullDay && hours <= 0) {
+        return "Please enter the duration in hours"
+    }
+
+    return null
+}
