@@ -61,6 +61,7 @@ import com.example.kalakshetra.ui.components.PaymentSummaryCard
 import com.example.kalakshetra.ui.components.formatBookingDate
 import com.example.kalakshetra.ui.components.formatLocalDate
 import com.example.kalakshetra.ui.components.formatLocalDateWithDay
+import com.example.kalakshetra.ui.components.isPastDate
 
 private const val COMPLIMENTARY_NOTE = "* Evening tea and snacks are complementary"
 
@@ -813,6 +814,10 @@ private fun validateParticipation(
 ): String? {
     if (eventDateMillis == null) {
         return "Please select the event date"
+    }
+
+    if (isPastDate(eventDateMillis)) {
+        return "Please select a date that has not passed"
     }
 
     if (fullName.isBlank()) {

@@ -50,6 +50,7 @@ import com.example.kalakshetra.ui.components.BookingTextField
 import com.example.kalakshetra.ui.components.ButtonLabel
 import com.example.kalakshetra.ui.components.formatBookingDate
 import com.example.kalakshetra.ui.components.formatLocalDate
+import com.example.kalakshetra.ui.components.isPastDate
 
 /**
  * Hall / studio booking.
@@ -644,6 +645,10 @@ private fun validateStudioBooking(
 
     if (eventDateMillis == null) {
         return "Please select the event date"
+    }
+
+    if (isPastDate(eventDateMillis)) {
+        return "Please select a date that has not passed"
     }
 
     if (!fullDay && hours <= 0) {

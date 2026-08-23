@@ -18,6 +18,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -102,8 +104,15 @@ fun BookingDateField(
     }
 
     if (showPicker) {
+        // Past dates are greyed out rather than merely rejected on submit: nobody can
+        // attend a session that has already happened, and a disabled date explains
+        // itself where an error after the fact does not. Rebuilt on each open so the
+        // boundary follows the calendar day, not the moment the process started.
+        val selectableDates = remember { NotInThePast() }
+
         val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = selectedDateMillis
+            initialSelectedDateMillis = selectedDateMillis,
+            selectableDates = selectableDates
         )
 
         DatePickerDialog(
@@ -134,6 +143,47 @@ fun BookingDateField(
         }
     }
 }
+
+/**
+ * Blocks any date before today.
+ *
+ * Compared in UTC because that is what [DatePicker] reports. Today's UTC midnight is
+ * earlier than today anywhere ahead of UTC, so today itself stays selectable in India.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+private class NotInThePast : SelectableDates {
+
+    private val today: Calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+
+    private val todayUtcMillis: Long = today.timeInMillis
+
+    // Read from the same calendar so the year grid and the day grid never disagree
+    // over a new year's boundary.
+    private val currentYear: Int = today.get(Calendar.YEAR)
+
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+        utcTimeMillis >= todayUtcMillis
+
+    override fun isSelectableYear(year: Int): Boolean = year >= currentYear
+}
+
+/**
+ * True once the given day is over.
+ *
+ * The picker already greys out past days, but a form left open across midnight can
+ * still hold one, so submission checks again. A whole day of slack is allowed because
+ * callers mix picker values (UTC midnight) with schedule values (local midnight), and
+ * the two conventions are always less than a day apart.
+ */
+fun isPastDate(millis: Long): Boolean =
+    millis + DAY_IN_MILLIS <= System.currentTimeMillis()
+
+private const val DAY_IN_MILLIS = 24L * 60 * 60 * 1000
 
 /**
  * For values that came from a Material [DatePicker], which reports UTC midnight.
