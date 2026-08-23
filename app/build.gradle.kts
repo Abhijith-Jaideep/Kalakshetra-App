@@ -59,8 +59,27 @@ android {
         )
     }
 
+    // Signing details live in local.properties, which is gitignored, so the keystore
+    // password never enters the repository. A missing keystore is not an error: debug
+    // builds still work, and the release build simply comes out unsigned rather than
+    // failing for anyone who has cloned this without the key.
+    val keystoreFile = localProperties.getProperty("releaseKeystoreFile")
+
+    signingConfigs {
+        if (keystoreFile != null && rootProject.file(keystoreFile).exists()) {
+            create("release") {
+                storeFile = rootProject.file(keystoreFile)
+                storePassword = localProperties.getProperty("releaseKeystorePassword")
+                keyAlias = localProperties.getProperty("releaseKeyAlias")
+                keyPassword = localProperties.getProperty("releaseKeyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
+
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

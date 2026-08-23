@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Signing keys. Committing one hands over the ability to publish updates as you.
+*.jks
+*.keystore
