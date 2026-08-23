@@ -1,6 +1,7 @@
 package com.example.kalakshetra.data.repository
 
 import com.example.kalakshetra.data.model.User
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -86,6 +87,55 @@ class AuthRepository {
         onError: (String) -> Unit
     ) {
         auth.sendPasswordResetEmail(email.trim())
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { exception -> onError(exception.userMessage()) }
+    }
+
+    /**
+     * Proves the person at the phone is the account holder, by password.
+     *
+     * Firebase refuses to delete an account on a login that is more than a few minutes
+     * old, and finding that out halfway through a deletion would be the worst possible
+     * moment: the records would already be gone. Doing it first turns that failure
+     * into a wrong-password message before anything has been touched.
+     */
+    fun reauthenticate(
+        password: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val user = auth.currentUser
+        val email = user?.email
+
+        if (user == null || email.isNullOrBlank()) {
+            onError("You are not signed in.")
+            return
+        }
+
+        user.reauthenticate(EmailAuthProvider.getCredential(email, password))
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { exception -> onError(exception.userMessage()) }
+    }
+
+    /**
+     * Removes the login itself.
+     *
+     * Called last, after the backend has cleared the records. The other order would
+     * leave anyone whose connection dropped mid-way with no way to sign in and a
+     * profile still sitting in Firestore.
+     */
+    fun deleteSignIn(
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val user = auth.currentUser
+
+        if (user == null) {
+            onSuccess()
+            return
+        }
+
+        user.delete()
             .addOnSuccessListener { onSuccess() }
             .addOnFailureListener { exception -> onError(exception.userMessage()) }
     }

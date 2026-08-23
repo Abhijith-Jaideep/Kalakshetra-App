@@ -71,6 +71,26 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ------------------------------------------------------ deletion requests
+
+    // How the backend knows a deletion really came from the account holder.
+    //
+    // The deletion endpoint is unauthenticated, so a user id alone cannot be enough to
+    // erase somebody. The app first writes a random token here, which only the owner
+    // is allowed to do, and then quotes it to the backend. Being able to quote it
+    // proves the caller could authenticate as this account.
+    //
+    // Create only: a request that could be updated could have its token swapped after
+    // the fact, and only the backend should be clearing them.
+    match /deletionRequests/{userId} {
+      allow create: if isOwner(userId)
+                    && incoming().token is string
+                    && incoming().token.size() >= 20;
+
+      allow read: if isOwner(userId);
+      allow update, delete: if false;
+    }
+
     // ------------------------------------------------------------ email otps
 
     // Verification codes. Stored hashed, and still never readable or writable by any

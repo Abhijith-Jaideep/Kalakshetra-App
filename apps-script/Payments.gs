@@ -60,6 +60,8 @@ function doPost(e) {
         return jsonReply(sendOtp(body));
       case 'verifyOtp':
         return jsonReply(verifyOtp(body));
+      case 'deleteAccount':
+        return jsonReply(deleteAccount(body));
       default:
         return jsonReply({ success: false, error: 'Unknown action' });
     }

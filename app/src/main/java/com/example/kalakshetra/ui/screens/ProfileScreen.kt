@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,6 +58,15 @@ import com.example.kalakshetra.ui.components.LoadingRow
 import com.example.kalakshetra.ui.components.VerifyEmailCard
 import com.google.firebase.firestore.FirebaseFirestore
 import com.example.kalakshetra.data.repository.userMessage
+import kotlinx.coroutines.launch
+import com.example.kalakshetra.data.repository.AccountDeletionRepository
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.clickable
 
 data class ProfileUiState(
     val fullName: String = "User",
@@ -214,6 +224,12 @@ fun ProfileScreen(
                 LogoutButton(
                     onLogout = onLogout
                 )
+
+                DeleteAccountSection(
+                    // Signing out is what returns the app to the login screen; there
+                    // is no account left to stay signed in to.
+                    onDeleted = onLogout
+                )
             }
         }
     }
@@ -340,7 +356,7 @@ fun ProfileInfoRow(
     value: String
 ) {
     Column {
-        androidx.compose.foundation.layout.Row(
+        Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -474,7 +490,7 @@ private fun BookingHistoryRow(
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        androidx.compose.foundation.layout.Row(
+        Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -572,7 +588,7 @@ private fun DetailLine(
     label: String,
     value: String
 ) {
-    androidx.compose.foundation.layout.Row(
+    Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -606,6 +622,177 @@ private fun StatusBadge(status: String) {
             )
             .padding(horizontal = 8.dp, vertical = 3.dp)
     )
+}
+
+/**
+ * Account deletion, as Google Play requires of any app people can sign up to.
+ *
+ * Two steps on purpose. The first tap only opens the confirmation, and the
+ * confirmation asks for the password: partly because Firebase refuses to remove an
+ * account on a stale login, and partly because this is the one action in the app that
+ * cannot be undone, so it should not be reachable by a single mistaken tap.
+ */
+@Composable
+private fun DeleteAccountSection(
+    onDeleted: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val authRepository = remember { AuthRepository() }
+    val deletionRepository = remember { AccountDeletionRepository() }
+    val scope = rememberCoroutineScope()
+
+    var isConfirming by remember { mutableStateOf(false) }
+    var password by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var isDeleting by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        if (!isConfirming) {
+            Text(
+                text = "Delete account",
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { isConfirming = true }
+                    .padding(8.dp)
+            )
+
+            return@Column
+        }
+
+        Text(
+            text = "Delete your account?",
+            color = MaterialTheme.colorScheme.error,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            text = "This removes your profile, your bookings and your karaoke " +
+                "membership, and gives back any seat you were holding. It cannot be " +
+                "undone. Records of payments already made are kept for tax purposes.",
+            color = MaterialTheme.colorScheme.secondary,
+            fontSize = 13.sp
+        )
+
+        OutlinedTextField(
+            value = password,
+            onValueChange = {
+                password = it
+                message = ""
+            },
+            label = { Text("Confirm your password") },
+            singleLine = true,
+            enabled = !isDeleting,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            modifier = Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.error,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                focusedTextColor = MaterialTheme.colorScheme.primary,
+                unfocusedTextColor = MaterialTheme.colorScheme.primary,
+                cursorColor = MaterialTheme.colorScheme.primary,
+                focusedLabelColor = MaterialTheme.colorScheme.error,
+                unfocusedLabelColor = MaterialTheme.colorScheme.secondary
+            )
+        )
+
+        if (message.isNotEmpty()) {
+            Text(
+                text = message,
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 13.sp
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Button(
+                onClick = {
+                    isConfirming = false
+                    password = ""
+                    message = ""
+                },
+                modifier = Modifier.weight(1f),
+                enabled = !isDeleting,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.primary
+                ),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(text = "Keep it", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+
+            Button(
+                onClick = {
+                    if (password.isBlank()) {
+                        message = "Please enter your password"
+                        return@Button
+                    }
+
+                    isDeleting = true
+                    message = ""
+
+                    // Password first, so a wrong one fails before anything has been
+                    // removed rather than halfway through.
+                    authRepository.reauthenticate(
+                        password = password,
+                        onSuccess = {
+                            scope.launch {
+                                try {
+                                    deletionRepository.deleteEverything()
+
+                                    // Only once the records are gone. The other order
+                                    // would strand anyone whose connection dropped
+                                    // with no way to sign in and a profile still here.
+                                    authRepository.deleteSignIn(
+                                        onSuccess = {
+                                            isDeleting = false
+                                            onDeleted()
+                                        },
+                                        onError = {
+                                            isDeleting = false
+                                            message = it
+                                        }
+                                    )
+                                } catch (exception: Exception) {
+                                    isDeleting = false
+                                    message = exception.userMessage()
+                                }
+                            }
+                        },
+                        onError = {
+                            isDeleting = false
+                            message = it
+                        }
+                    )
+                },
+                modifier = Modifier.weight(1f),
+                enabled = !isDeleting,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                ),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                ButtonLabel(
+                    text = if (isDeleting) "Deleting..." else "Delete",
+                    isBusy = isDeleting,
+                    fontSize = 14.sp
+                )
+            }
+        }
+    }
 }
 
 @Composable
