@@ -110,8 +110,10 @@ function doGet() {
     '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>Delete your Kalakshetra account</title>' +
-    '<style>body{font-family:system-ui,sans-serif;max-width:38rem;margin:2rem auto;' +
-    'padding:0 1rem;line-height:1.6;color:#1a1a1a}h1{font-size:1.5rem}' +
+    '<style>*{box-sizing:border-box}html{height:100%}' +
+    'body{min-height:100%;margin:0;font-family:system-ui,sans-serif;' +
+    'max-width:38rem;margin:0 auto;padding:2rem 1rem;line-height:1.6;' +
+    'color:#1a1a1a}h1{font-size:1.5rem;margin-top:0}' +
     'h2{font-size:1.1rem;margin-top:2rem}li{margin:.3rem 0}' +
     'code{background:#f2f2f2;padding:.1rem .3rem;border-radius:3px}</style>' +
     '</head><body>' +
