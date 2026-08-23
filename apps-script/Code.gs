@@ -17,6 +17,18 @@ const FIRESTORE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT_ID +
 
 const SHEET_NAME = 'Bookings';
 
+/**
+ * Mirrors HallRentalPolicy.COLLECT_PAYMENT_IN_APP in the app. Change both together.
+ *
+ * false: approving a studio booking confirms it outright, because the money is
+ * collected by bank transfer or in person.
+ *
+ * true: approving moves it to 'approved' and the app shows the customer a Pay Now
+ * button. Setting this here without setting it in the app leaves approved bookings
+ * waiting for a payment the app never offers to take.
+ */
+const COLLECT_HALL_PAYMENT_IN_APP = false;
+
 // Column order in the sheet. Booking ID must stay first: it is the key used to match
 // a row back to its Firestore document.
 const HEADERS = [
@@ -32,7 +44,10 @@ const HEADERS = [
   'Payment date',
   'Status',
   'Action',
-  'Last synced'
+  'Last synced',
+  // Appended last on purpose: adding it anywhere earlier would shift every column
+  // in sheets that already exist, silently misaligning their rows.
+  'Details'
 ];
 
 const COL = {};
@@ -49,25 +64,35 @@ function onOpen() {
     .addSeparator()
     .addItem('Check events', 'checkEvents')
     .addItem('Seed events', 'seedEvents')
+    .addItem('Seed gallery albums', 'seedGalleryAlbums')
+    .addItem('Seed pricing', 'seedPricing')
     .addToUi();
 }
 
 /**
- * Installs the one trigger this app actually needs: payment recovery.
+ * Installs every trigger the backend needs.
  *
  * Run once from the editor. Existing triggers are cleared first so running it twice
  * does not stack duplicates.
- *
- * reconcileUnpaidBookings catches money that arrived while the app was closing, and
- * releaseExpiredHolds gives back seats reserved by payments that were abandoned.
  *
  * reconcileUnpaidBookings catches money that arrived while the app was closing. The
  * booking is created before payment and confirmed by the app reporting the signature
  * back; if the app dies in between, the payment succeeded at Razorpay but the booking
  * still reads "pending". This asks Razorpay directly and confirms it.
  *
- * The sheet-approval triggers are deliberately absent: payments confirm bookings
- * automatically now, so nothing is waiting to be approved by hand.
+ * releaseExpiredHolds gives back seats reserved by payments that were abandoned. It
+ * runs more often than reconciliation: a seat held by an abandoned payment should
+ * come back within minutes, not hours.
+ *
+ * The two sheet triggers exist for studio bookings, which are approved by hand.
+ * syncFromFirestore brings new requests into the sheet without anyone clicking
+ * Refresh, and applyApprovals pushes decisions back, so the owner can set the Action
+ * dropdown and walk away. Both are also on the Kalakshetra menu for when an answer
+ * is wanted immediately rather than within the hour.
+ *
+ * purgeExpiredOtps clears verification codes left by people who started signing up
+ * and stopped. Expired codes cannot be used, so this is housekeeping rather than
+ * security, and daily is often enough.
  */
 function installTriggers() {
   ScriptApp.getProjectTriggers().forEach(function (trigger) {
@@ -75,10 +100,27 @@ function installTriggers() {
   });
 
   ScriptApp.newTrigger('reconcileUnpaidBookings').timeBased().everyHours(1).create();
-
-  // Runs more often than reconciliation: a seat held by an abandoned payment should
-  // come back within minutes, not hours.
   ScriptApp.newTrigger('releaseExpiredHolds').timeBased().everyMinutes(15).create();
+
+  ScriptApp.newTrigger('syncFromFirestore').timeBased().everyHours(1).create();
+  ScriptApp.newTrigger('applyApprovals').timeBased().everyHours(1).create();
+
+  ScriptApp.newTrigger('purgeExpiredOtps').timeBased().everyDays(1).atHour(3).create();
+}
+
+/**
+ * Logs which spreadsheet the approvals are being written to.
+ *
+ * Run this from the editor to confirm SPREADSHEET_ID points where you think, or to
+ * find the sheet again later.
+ */
+function sheetUrl() {
+  try {
+    const spreadsheet = getSpreadsheet();
+    Logger.log(spreadsheet.getName() + ': ' + spreadsheet.getUrl());
+  } catch (error) {
+    Logger.log(error.message);
+  }
 }
 
 // ---------------------------------------------------------------- pull
@@ -126,7 +168,8 @@ function syncFromFirestore() {
       booking.paymentDate || '',
       booking.status || '',
       '',
-      new Date()
+      new Date(),
+      bookingDetails(booking)
     ]);
   });
 
@@ -168,10 +211,10 @@ function applyApprovals() {
       return;
     }
 
-    const status = action === 'approve' ? 'confirmed' : 'cancelled';
-
     try {
       const booking = readFields(getDocument('bookings/' + bookingId));
+
+      const status = action === 'approve' ? approvedStatusFor(booking) : 'cancelled';
 
       patchDocument('bookings/' + bookingId, { status: { stringValue: status } });
 
@@ -188,6 +231,53 @@ function applyApprovals() {
       sheet.getRange(rowNumber, COL['Status']).setValue('ERROR: ' + error.message);
     }
   });
+}
+
+/**
+ * What an approval writes back.
+ *
+ * A studio booking becomes 'approved' when the app is set to collect its payment,
+ * because money is still owed at that point. Everything else, and studio bookings
+ * settled off the app, go straight to 'confirmed'.
+ */
+function approvedStatusFor(booking) {
+  if (booking.bookingType === 'hall_rental' && COLLECT_HALL_PAYMENT_IN_APP) {
+    return 'approved';
+  }
+
+  return 'confirmed';
+}
+
+/**
+ * The parts of a studio booking the owner needs in order to decide, which have no
+ * column of their own: how long, and which add-ons.
+ */
+function bookingDetails(booking) {
+  if (booking.bookingType !== 'hall_rental') {
+    return '';
+  }
+
+  const parts = [];
+
+  parts.push(booking.fullDay ? 'Full day' : (Number(booking.hours || 0) + ' hours'));
+
+  if (booking.videoRecording) {
+    parts.push('video recording');
+  }
+
+  if (booking.youtubeLive && booking.facebookLive) {
+    parts.push('YouTube + Facebook live');
+  } else if (booking.youtubeLive) {
+    parts.push('YouTube live');
+  } else if (booking.facebookLive) {
+    parts.push('Facebook live');
+  }
+
+  if (booking.email) {
+    parts.push(booking.email);
+  }
+
+  return parts.join(', ');
 }
 
 /** Membership approvals also grant the membership on the user document. */
@@ -256,7 +346,7 @@ function onRejected(booking) {
  * The "events" collection, written from here rather than typed into the console.
  *
  * This exists because the security rules read events/{eventId} to verify a booking's
- * price and seat limit. If a document is missing, or if baseAmount or a slot limit was
+ * price and seat limit. If a document is missing, or if price or a slot limit was
  * entered as text instead of a number, every registration is denied with "Missing or
  * insufficient permissions" while the app still looks healthy: EventRepository quietly
  * falls back to its local copy when the collection fails to load.
@@ -275,7 +365,7 @@ function eventSeed() {
       category: str('Live Stream'),
       live: bool(true),
       bookable: bool(true),
-      baseAmount: int(100),
+      price: int(100),
       recurrence: str('weekly'),
       dayOfWeek: int(1),
       weekOfMonth: int(0),
@@ -296,7 +386,7 @@ function eventSeed() {
       category: str('Monthly'),
       live: bool(false),
       bookable: bool(true),
-      baseAmount: int(600),
+      price: int(600),
       recurrence: str('monthly_nth_weekday'),
       dayOfWeek: int(7),
       weekOfMonth: int(2),
@@ -321,7 +411,7 @@ function eventSeed() {
       category: str('Special'),
       live: bool(false),
       bookable: bool(true),
-      baseAmount: int(600),
+      price: int(600),
       recurrence: str('on_request'),
       dayOfWeek: int(0),
       weekOfMonth: int(0),
@@ -341,7 +431,7 @@ function eventSeed() {
       category: str('Interview'),
       live: bool(false),
       bookable: bool(true),
-      baseAmount: int(5000),
+      price: int(5000),
       recurrence: str('on_request'),
       dayOfWeek: int(0),
       weekOfMonth: int(0),
@@ -358,16 +448,138 @@ function eventSeed() {
  * Writes every seed event, creating documents that are missing and correcting the types
  * on ones that already exist. Safe to run more than once.
  */
+/**
+ * The gallery albums, as they sit in Drive.
+ *
+ * Each id is the part of a Drive folder URL after /folders/. The folders must stay
+ * shared "Anyone with the link", which is what lets the app read them with nothing
+ * but an API key.
+ *
+ * Adding an album later is two steps: create the Drive subfolder, add a line here and
+ * re-run seedGalleryAlbums. Adding photos to an existing album is just dropping files
+ * into its folder, with nothing to change here at all.
+ */
+function gallerySeed() {
+  return {
+    inauguration: {
+      title: { stringValue: 'Inauguration' },
+      description: { stringValue: 'Opening day at Kalakshetra' },
+      driveFolderId: { stringValue: '179V9KJqCqmxHbnh-VQHU1wEtlnCPHWQs' },
+      sortOrder: { integerValue: '1' }
+    },
+    aarkum_paadam: {
+      title: { stringValue: 'Aarkum Paadam' },
+      description: { stringValue: 'Our weekly Sunday programme' },
+      driveFolderId: { stringValue: '1IdXSuwW_pcO_y8vGkJCurVPpu-n4XdFt' },
+      sortOrder: { integerValue: '2' }
+    },
+    ganamela: {
+      title: { stringValue: 'Ganamela' },
+      description: { stringValue: 'Ganamela nights' },
+      driveFolderId: { stringValue: '1MYQPJKDLBGm710RRCU8LLc-8_LXXC8EN' },
+      sortOrder: { integerValue: '3' }
+    },
+    karaoke_classes: {
+      title: { stringValue: 'Karaoke Classes' },
+      description: { stringValue: 'Inside our karaoke batches' },
+      driveFolderId: { stringValue: '1MkVxvUoAyJdL1jEcsdkOuC5aEnq8xOJg' },
+      sortOrder: { integerValue: '4' }
+    }
+  };
+}
+
+/**
+ * Hall and karaoke rates, as the app and the security rules both read them.
+ *
+ * These used to be constants compiled into the app and repeated in the rules, which
+ * meant a price change was a release and a rules edit that had to agree exactly. Now
+ * both read pricing/hall and pricing/karaoke, and this is only for seeding them the
+ * first time: after that, change the price in the Firestore console.
+ */
+function pricingSeed() {
+  return {
+    hall: {
+      perHour: int(2500),
+      fullDay: int(12000),
+      videoRecording: int(2500),
+      liveStreamSingle: int(2500),
+      liveStreamCombined: int(3500)
+    },
+    karaoke: {
+      admissionFee: int(1000),
+      monthlyFee: int(500)
+    }
+  };
+}
+
+/** Writes the rates to Firestore. Only needed once; edit in the console after that. */
+function seedPricing() {
+  const seed = pricingSeed();
+  const written = [];
+
+  Object.keys(seed).forEach(function (id) {
+    patchDocument('pricing/' + id, seed[id]);
+    written.push(id);
+  });
+
+  const message = 'Wrote pricing: ' + written.join(', ');
+  Logger.log(message);
+  return message;
+}
+
+/** Writes the gallery albums to Firestore. Safe to re-run: it overwrites by id. */
+function seedGalleryAlbums() {
+  const seed = gallerySeed();
+  const written = [];
+
+  Object.keys(seed).forEach(function (albumId) {
+    patchDocument('galleryAlbums/' + albumId, seed[albumId]);
+    written.push(albumId);
+  });
+
+  const message = 'Wrote ' + written.length + ' albums: ' + written.join(', ');
+  Logger.log(message);
+  return message;
+}
+
+/**
+ * Creates any event document that does not exist yet.
+ *
+ * Existing events are left alone, deliberately. Prices and seat limits are edited in
+ * the Firestore console once the app is live, and this function still carries the
+ * figures they started with: overwriting would quietly undo a price change and the
+ * only sign would be customers being charged last season's rate.
+ *
+ * To genuinely reset an event, delete the document and run this again.
+ */
 function seedEvents() {
   const seed = eventSeed();
   const written = [];
+  const skipped = [];
 
   Object.keys(seed).forEach(function (eventId) {
+    let exists = false;
+
+    try {
+      getDocument('events/' + eventId);
+      exists = true;
+    } catch (error) {
+      exists = false;
+    }
+
+    if (exists) {
+      skipped.push(eventId);
+      return;
+    }
+
     patchDocument('events/' + eventId, seed[eventId]);
     written.push(eventId);
   });
 
-  const message = 'Wrote ' + written.length + ' events: ' + written.join(', ');
+  const message = 'Created ' + written.length + ' events' +
+    (written.length ? ': ' + written.join(', ') : '') +
+    (skipped.length ? '. Left alone (already exist): ' + skipped.join(', ') : '');
+
   Logger.log(message);
   return message;
 }
@@ -375,7 +587,7 @@ function seedEvents() {
 /**
  * Reports what the "events" collection actually contains, without changing anything.
  *
- * Checks the three things the security rules depend on: the document exists, baseAmount
+ * Checks the three things the security rules depend on: the document exists, price
  * is a number, and every slot carries a numeric limit. Run this first to confirm a
  * booking failure really is the events data before writing anything.
  */
@@ -395,11 +607,11 @@ function checkEvents() {
 
     const fields = (doc && doc.fields) || {};
 
-    if (!fields.baseAmount) {
-      problems.push(eventId + ': baseAmount is missing');
-    } else if (!('integerValue' in fields.baseAmount)) {
+    if (!fields.price) {
+      problems.push(eventId + ': price is missing');
+    } else if (!('integerValue' in fields.price)) {
       problems.push(
-        eventId + ': baseAmount is ' + Object.keys(fields.baseAmount)[0] +
+        eventId + ': price is ' + Object.keys(fields.price)[0] +
         ', the rules need integerValue'
       );
     }
@@ -516,6 +728,22 @@ function getDocument(path) {
 }
 
 /** Patches only the named fields, leaving the rest of the document untouched. */
+/** Removes a document. Used for codes once they are spent. */
+function deleteDocument(path) {
+  const response = UrlFetchApp.fetch(FIRESTORE + '/' + path, {
+    method: 'delete',
+    headers: authHeaders(),
+    muteHttpExceptions: true
+  });
+
+  const code = response.getResponseCode();
+
+  // 404 means it is already gone, which is the state we wanted anyway.
+  if (code !== 200 && code !== 404) {
+    throw new Error('Delete failed (' + code + '): ' + response.getContentText());
+  }
+}
+
 function patchDocument(path, fields) {
   const mask = Object.keys(fields)
     .map(function (name) { return 'updateMask.fieldPaths=' + name; })
@@ -553,18 +781,49 @@ function readFields(doc) {
 
 // --------------------------------------------------------------- helpers
 
+/**
+ * The spreadsheet holding the Bookings tab.
+ *
+ * This project is standalone rather than living inside a sheet, so there is no
+ * "active" spreadsheet to fall back on: the id is read from the Script Property
+ * SPREADSHEET_ID. Keeping the project standalone is deliberate, because the payments
+ * web app is deployed from it and moving it would issue a new /exec URL.
+ *
+ * The getActiveSpreadsheet fallback covers the case where this code is later pasted
+ * into a sheet-bound project, where that call works and the property is absent.
+ */
+function getSpreadsheet() {
+  const id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
+
+  if (id) {
+    return SpreadsheetApp.openById(id);
+  }
+
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+
+  if (active) {
+    return active;
+  }
+
+  throw new Error(
+    'No spreadsheet configured. Create a Google Sheet and put its id in the ' +
+    'Script Property SPREADSHEET_ID. The id is the part of the sheet URL between ' +
+    '/d/ and /edit.'
+  );
+}
+
 function getSheet() {
-  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  const spreadsheet = getSpreadsheet();
   let sheet = spreadsheet.getSheetByName(SHEET_NAME);
 
   if (!sheet) {
     sheet = spreadsheet.insertSheet(SHEET_NAME);
   }
 
-  if (sheet.getLastRow() === 0) {
-    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold');
-    sheet.setFrozenRows(1);
-  }
+  // Written every time rather than only on a new sheet, so a column added to HEADERS
+  // appears on sheets that already exist. Safe because columns are only ever appended.
+  sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold');
+  sheet.setFrozenRows(1);
 
   return sheet;
 }

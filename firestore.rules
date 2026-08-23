@@ -9,9 +9,13 @@ rules_version = '2';
 // This version assumes the "events" collection is populated. Every event document must
 // carry baseAmount and a slots map, because these rules read both.
 //
-// COUPLING WARNING: the GST rate and hall rates below are duplicated from
-// data/model/Pricing.kt. If you change one, change the other in the same commit,
-// or every booking will start being rejected.
+// Rates are NOT duplicated here any more. Hall and karaoke prices are read from the
+// "pricing" collection, which is the same place the app reads them from, so changing
+// a price is a Firestore edit and nothing else. Event prices come from the event
+// document in the same way.
+//
+// What is still duplicated is the SHAPE of the hall calculation -- hours times rate,
+// plus add-ons. If that formula changes, change HallRates.totalFor with it.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -41,7 +45,11 @@ service cloud.firestore {
                     && incoming().karaokeBatchMember == false
                     && incoming().admissionFeePaid == false
                     && incoming().nextPaymentDueAt == 0
-                    && incoming().lastPaymentAt == 0;
+                    && incoming().lastPaymentAt == 0
+                    // An account starts unverified. Only the backend, having seen the
+                    // right code typed back, ever sets this true; without the check a
+                    // new account could simply declare itself verified.
+                    && incoming().emailVerified == false;
 
       // Users may edit their own contact details and nothing else. Membership and
       // payment fields are deliberately absent from this list: only an admin can
@@ -51,6 +59,25 @@ service cloud.firestore {
                          .hasOnly(['fullName', 'phoneNumber', 'email', 'gender']);
 
       allow delete: if false;
+    }
+
+    // -------------------------------------------------------------- pricing
+
+    // Hall and karaoke rates. Readable by the app so it can quote a price, and read
+    // by the booking rules below so the quote can be checked against the same figure.
+    // Only an admin changes them, from the console.
+    match /pricing/{document} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // ------------------------------------------------------------ email otps
+
+    // Verification codes. Stored hashed, and still never readable or writable by any
+    // client: the app's part in this is to type a code back, not to hold one. The
+    // backend reaches these with Google credentials, which bypass these rules.
+    match /emailOtps/{userId} {
+      allow read, write: if false;
     }
 
     // --------------------------------------------------------------- events
@@ -136,16 +163,28 @@ service cloud.firestore {
                     .data.price;
       }
 
-      function liveStreamCost() {
-        return (incoming().youtubeLive && incoming().facebookLive) ? 3500
-               : ((incoming().youtubeLive || incoming().facebookLive) ? 2500 : 0);
+      // Rates come from the same document the app quotes from, so a price change is
+      // one edit in Firestore rather than a code change that has to land here and in
+      // the app together. The formula is still duplicated; the numbers are not.
+      function hallRates() {
+        return get(/databases/$(database)/documents/pricing/hall).data;
+      }
+
+      function liveStreamCost(rates) {
+        return (incoming().youtubeLive && incoming().facebookLive)
+                 ? rates.liveStreamCombined
+                 : ((incoming().youtubeLive || incoming().facebookLive)
+                      ? rates.liveStreamSingle
+                      : 0);
       }
 
       function hallPriceIsCorrect() {
         return incoming().totalAmount ==
-               (incoming().fullDay ? 12000 : incoming().hours * 2500)
-               + (incoming().videoRecording ? 2500 : 0)
-               + liveStreamCost();
+               (incoming().fullDay
+                  ? hallRates().fullDay
+                  : incoming().hours * hallRates().perHour)
+               + (incoming().videoRecording ? hallRates().videoRecording : 0)
+               + liveStreamCost(hallRates());
       }
 
       function admissionAlreadyPaid() {
@@ -153,16 +192,23 @@ service cloud.firestore {
                  .data.admissionFeePaid;
       }
 
+      function karaokeRates() {
+        return get(/databases/$(database)/documents/pricing/karaoke).data;
+      }
+
       // Joining costs the monthly fee, plus admission the first time only. The claim
       // "I already paid admission" is checked against the user record, so nobody can
-      // skip the 1000 by ticking a flag.
+      // skip the admission fee by ticking a flag.
       function membershipPriceIsCorrect() {
         return incoming().includesAdmissionFee == !admissionAlreadyPaid()
-               && incoming().totalAmount == (incoming().includesAdmissionFee ? 1500 : 500);
+               && incoming().totalAmount ==
+                  (incoming().includesAdmissionFee
+                     ? karaokeRates().monthlyFee + karaokeRates().admissionFee
+                     : karaokeRates().monthlyFee);
       }
 
       function monthlyPriceIsCorrect() {
-        return incoming().totalAmount == 500
+        return incoming().totalAmount == karaokeRates().monthlyFee
                && incoming().includesAdmissionFee == false;
       }
 
@@ -184,10 +230,31 @@ service cloud.firestore {
       allow read: if isSignedIn()
                   && (resource == null || resource.data.userId == request.auth.uid);
 
+      // A hall rental starts as a request the owner has to accept, so it is created
+      // at 'requested' rather than 'pending'. Everything else is created immediately
+      // before payment and so starts at 'pending'.
+      //
+      // Listing the allowed value per type rather than accepting either keeps the
+      // important property: 'approved' and 'confirmed' are reachable only from the
+      // backend, so no client can wave its own booking through.
+      function openingStatusIsCorrect() {
+        return incoming().status ==
+               (incoming().bookingType == 'hall_rental' ? 'requested' : 'pending');
+      }
+
+      // A booking is a commitment to turn up, and for events a seat taken away from
+      // somebody else. An address nobody answers makes that uncontactable, so the
+      // verification has to bite here rather than merely at signup.
+      function emailIsVerified() {
+        return get(/databases/$(database)/documents/users/$(request.auth.uid))
+                 .data.get('emailVerified', false) == true;
+      }
+
       allow create: if isSignedIn()
                     && incoming().userId == request.auth.uid
-                    // Never let the client mark its own booking confirmed.
-                    && incoming().status == 'pending'
+                    && emailIsVerified()
+                    // Never let the client mark its own booking approved or confirmed.
+                    && openingStatusIsCorrect()
                     && amountsAddUp()
                     && priceIsCorrect();
 

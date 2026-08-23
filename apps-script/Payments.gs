@@ -56,6 +56,10 @@ function doPost(e) {
         return jsonReply(debugScopes());
       case 'verifyPayment':
         return jsonReply(verifyPayment(body));
+      case 'sendOtp':
+        return jsonReply(sendOtp(body));
+      case 'verifyOtp':
+        return jsonReply(verifyOtp(body));
       default:
         return jsonReply({ success: false, error: 'Unknown action' });
     }
@@ -84,7 +88,7 @@ function createOrder(body) {
     return { success: false, error: 'Booking has no amount' };
   }
 
-  if (booking.status !== 'pending') {
+  if (!isAwaitingPayment(booking)) {
     return { success: false, error: 'This booking is not awaiting payment' };
   }
 
@@ -178,13 +182,28 @@ function verifyPayment(body) {
     return { success: true, status: 'confirmed' };
   }
 
-  if (booking.status !== 'pending') {
+  if (!isAwaitingPayment(booking)) {
     return { success: false, error: 'This booking is not awaiting payment' };
   }
 
   confirmBooking(bookingId, paymentId, orderId);
 
   return { success: true, status: 'confirmed' };
+}
+
+/**
+ * Whether money is still owed on this booking and the app may take it.
+ *
+ * 'pending' covers events and memberships, which are created immediately before
+ * payment. 'approved' covers a studio booking the owner has accepted while the app is
+ * set to collect its payment; it is only ever written by applyApprovals, so accepting
+ * it here does not let a client make its own booking payable.
+ *
+ * A studio booking still at 'requested' is deliberately absent: nobody should be able
+ * to pay for a date the owner has not yet agreed to.
+ */
+function isAwaitingPayment(booking) {
+  return booking.status === 'pending' || booking.status === 'approved';
 }
 
 function signaturesMatch(payload, signature) {
@@ -227,7 +246,7 @@ function reconcileUnpaidBookings() {
   documents.forEach(function (doc) {
     const booking = readFields(doc);
 
-    if (booking.status !== 'pending' || !booking.razorpayOrderId) {
+    if (!isAwaitingPayment(booking) || !booking.razorpayOrderId) {
       return;
     }
 
