@@ -107,6 +107,9 @@ class MembershipRepository {
             bookingId = bookingRef.id,
             userId = uid,
             bookingType = bookingType,
+            // The sign-in address, so Razorpay has somewhere to send the receipt.
+            // Nothing asks a member to type an email, so without this it is blank.
+            email = auth.currentUser?.email.orEmpty(),
             fullName = fullName,
             phoneNumber = phoneNumber,
             paymentDate = paymentDate,

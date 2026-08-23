@@ -127,7 +127,8 @@ class BookingRepository {
             bookingId = bookingId,
             userId = uid,
             slotId = slotId,
-            status = BookingStatus.PENDING
+            status = BookingStatus.PENDING,
+            email = emailForReceipt(booking)
         )
 
         val counterId = SlotCounter.idFor(
@@ -340,7 +341,8 @@ class BookingRepository {
 
         val finalBooking = booking.copy(
             bookingId = bookingRef.id,
-            userId = uid
+            userId = uid,
+            email = emailForReceipt(booking)
         )
 
         bookingRef
@@ -350,6 +352,20 @@ class BookingRepository {
                 onError(exception.message ?: "Failed to create booking")
             }
     }
+
+    /**
+     * The address a receipt can be sent to.
+     *
+     * Filled here rather than on each form because it is the sign-in address, not
+     * something anyone types: only the studio booking form asks for an email at all,
+     * and registrations were reaching Razorpay with a blank one, which is an emailed
+     * receipt nobody could ever receive.
+     *
+     * A value already on the booking wins, so the studio form's own field still
+     * applies when someone books on behalf of an organisation.
+     */
+    private fun emailForReceipt(booking: Booking): String =
+        booking.email.ifBlank { auth.currentUser?.email.orEmpty() }
 
     companion object {
         private const val TAG = "BookingRepository"
