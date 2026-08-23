@@ -122,9 +122,26 @@ class PricingTest {
     }
 
     @Test
-    fun `admission is charged once and the monthly fee every time`() {
+    fun `joining covers admission and the first month in one payment`() {
         assertEquals(1500, karaoke.joiningTotal(includesAdmission = true))
+        assertEquals(
+            karaoke.admissionFee + karaoke.monthlyFee,
+            karaoke.joiningTotal(includesAdmission = true)
+        )
+    }
+
+    @Test
+    fun `someone who already paid admission owes only the monthly fee`() {
         assertEquals(500, karaoke.joiningTotal(includesAdmission = false))
+    }
+
+    @Test
+    fun `admission is the difference between joining and rejoining`() {
+        // The only thing a first-timer pays that a returning member does not.
+        assertEquals(
+            karaoke.admissionFee,
+            karaoke.joiningTotal(true) - karaoke.joiningTotal(false)
+        )
     }
 
     @Test

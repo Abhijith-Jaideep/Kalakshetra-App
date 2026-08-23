@@ -56,6 +56,11 @@ import com.example.kalakshetra.data.repository.PricingRepository
 import com.example.kalakshetra.ui.components.formatLocalDate
 import com.example.kalakshetra.ui.components.ButtonLabel
 import com.example.kalakshetra.ui.components.LoadingRow
+import android.app.Activity
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import com.example.kalakshetra.data.repository.PaymentRepository
+import com.example.kalakshetra.ui.payment.startPaymentFor
 
 /**
  * Join a karaoke practice batch, or record a monthly payment.
@@ -72,6 +77,10 @@ fun KaraokeMembershipScreen(
     val authRepository = remember { AuthRepository() }
     val membershipRepository = remember { MembershipRepository() }
     val pricingRepository = remember { PricingRepository() }
+    val paymentRepository = remember { PaymentRepository() }
+
+    val scope = rememberCoroutineScope()
+    val activity = LocalContext.current as? Activity
 
     // Fees come from Firestore. No local fallback on purpose: a stale fee would be
     // shown confidently and then refused by the rules when the payment is attempted.
@@ -159,7 +168,30 @@ fun KaraokeMembershipScreen(
 
             // An unconfirmed payment takes priority: the user has already told us they
             // paid, so offering the form again would invite a duplicate payment.
-            pending != null -> PendingPaymentCard(rates = rates, booking = pending)
+            pending != null -> PendingPaymentCard(
+                rates = rates,
+                booking = pending,
+                isSubmitting = isSubmitting,
+                onPayClick = {
+                    isSubmitting = true
+                    errorMessage = ""
+
+                    startPaymentFor(
+                        scope = scope,
+                        activity = activity,
+                        paymentRepository = paymentRepository,
+                        booking = pending,
+                        onPaid = {
+                            isSubmitting = false
+                            reload()
+                        },
+                        onFailed = {
+                            isSubmitting = false
+                            errorMessage = it
+                        }
+                    )
+                }
+            )
 
             currentUser != null && currentUser.karaokeBatchMember -> MembershipStatusCard(
                 rates = rates,
@@ -177,9 +209,32 @@ fun KaraokeMembershipScreen(
                         fullName = currentUser.fullName,
                         phoneNumber = currentUser.phoneNumber,
                         paymentDate = formatLocalDate(System.currentTimeMillis()),
-                        onSuccess = {
-                            isSubmitting = false
-                            reload()
+                        onSuccess = { booking ->
+                            // Straight into Razorpay, the same as an event
+                            // registration. Creating the booking and stopping there
+                            // left someone who had just tapped Pay looking at an
+                            // unchanged screen, with the actual payment hidden behind
+                            // Pay Now in their profile.
+                            startPaymentFor(
+                                scope = scope,
+                                activity = activity,
+                                paymentRepository = paymentRepository,
+                                booking = booking,
+                                onPaid = {
+                                    isSubmitting = false
+                                    // Membership is granted by the backend on a
+                                    // verified payment, so the screen has to re-read
+                                    // rather than assume.
+                                    reload()
+                                },
+                                onFailed = {
+                                    isSubmitting = false
+                                    errorMessage = it
+                                    // The booking stays pending so it can be paid
+                                    // later from the profile.
+                                    reload()
+                                }
+                            )
                         },
                         onError = {
                             isSubmitting = false
@@ -222,9 +277,32 @@ fun KaraokeMembershipScreen(
                         phoneNumber = currentUser?.phoneNumber.orEmpty(),
                         paymentDate = formatLocalDate(System.currentTimeMillis()),
                         includeAdmission = currentUser?.admissionFeePaid != true,
-                        onSuccess = {
-                            isSubmitting = false
-                            reload()
+                        onSuccess = { booking ->
+                            // Straight into Razorpay, the same as an event
+                            // registration. Creating the booking and stopping there
+                            // left someone who had just tapped Pay looking at an
+                            // unchanged screen, with the actual payment hidden behind
+                            // Pay Now in their profile.
+                            startPaymentFor(
+                                scope = scope,
+                                activity = activity,
+                                paymentRepository = paymentRepository,
+                                booking = booking,
+                                onPaid = {
+                                    isSubmitting = false
+                                    // Membership is granted by the backend on a
+                                    // verified payment, so the screen has to re-read
+                                    // rather than assume.
+                                    reload()
+                                },
+                                onFailed = {
+                                    isSubmitting = false
+                                    errorMessage = it
+                                    // The booking stays pending so it can be paid
+                                    // later from the profile.
+                                    reload()
+                                }
+                            )
                         },
                         onError = {
                             isSubmitting = false
@@ -241,6 +319,8 @@ fun KaraokeMembershipScreen(
 private fun PendingPaymentCard(
     rates: KaraokeRates,
     booking: Booking,
+    isSubmitting: Boolean,
+    onPayClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isJoining = booking.bookingType == BookingType.KARAOKE_MEMBERSHIP
@@ -254,15 +334,22 @@ private fun PendingPaymentCard(
         )
 
         Text(
-            text = if (isJoining) "Membership Requested" else "Payment Submitted",
+            text = "Payment not completed",
             color = MaterialTheme.colorScheme.primary,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold
         )
 
+        // This card used to say a payment was being verified by hand. Nothing is:
+        // a signed payment confirms itself instantly, so reaching this screen means
+        // the payment did not go through, and waiting will not change that.
         Text(
-            text = "We are verifying your payment. Your membership will be activated " +
-                "once it is confirmed.",
+            text = if (isJoining) {
+                "Your membership is not active yet because the payment did not go " +
+                    "through. You can finish it here."
+            } else {
+                "This month's fee has not been paid yet. You can finish it here."
+            },
             color = MaterialTheme.colorScheme.secondary,
             fontSize = 14.sp
         )
@@ -282,7 +369,30 @@ private fun PendingPaymentCard(
 
         InfoRow(label = "Payment date", value = booking.paymentDate)
         InfoRow(label = "Amount", value = "₹${booking.totalAmount}")
-        InfoRow(label = "Status", value = "Pending confirmation")
+        InfoRow(label = "Status", value = "Awaiting payment")
+
+        // Without this the card is a dead end: it holds the whole screen, hides the
+        // join and membership cards behind it, and sends people to another screen to
+        // do the one thing it is about.
+        Button(
+            onClick = onPayClick,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !isSubmitting,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            ButtonLabel(
+                text = if (isSubmitting) {
+                    "Opening payment..."
+                } else {
+                    "Pay ₹${booking.totalAmount}"
+                },
+                isBusy = isSubmitting
+            )
+        }
     }
 }
 
@@ -362,21 +472,17 @@ private fun JoinBatchCard(
                 fontWeight = FontWeight.Bold
             )
 
+            // Itemised, because this one payment covers two different things and a
+            // single 1500 with no breakdown reads as a surprise.
             if (payingAdmission) {
                 AmountRow(
                     label = "Admission fee (one time)",
                     amount = rates.admissionFee
                 )
-            } else {
-                Text(
-                    text = "Admission fee already paid — monthly fee only.",
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontSize = 13.sp
-                )
             }
 
             AmountRow(
-                label = "Monthly fee",
+                label = "First month",
                 amount = rates.monthlyFee
             )
 
@@ -390,8 +496,8 @@ private fun JoinBatchCard(
 
             Text(
                 text = "Includes GST (${Pricing.GST_PERCENT}%) of " +
-                    "₹${Pricing.gstComponentOf(joiningFee)}. " +
-                    "₹${rates.monthlyFee} is due every month after this.",
+                    "₹${Pricing.gstComponentOf(joiningFee)}. Your first month is " +
+                    "covered; ₹${rates.monthlyFee} is due monthly after that.",
                 color = MaterialTheme.colorScheme.secondary,
                 fontSize = 12.sp
             )

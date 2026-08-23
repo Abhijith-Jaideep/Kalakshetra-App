@@ -216,9 +216,10 @@ service cloud.firestore {
         return get(/databases/$(database)/documents/pricing/karaoke).data;
       }
 
-      // Joining costs the monthly fee, plus admission the first time only. The claim
-      // "I already paid admission" is checked against the user record, so nobody can
-      // skip the admission fee by ticking a flag.
+      // Joining costs the monthly fee, plus admission the first time only, as one
+      // payment. The claim "I already paid admission" is checked against the user
+      // record, so nobody can skip the admission fee by ticking a flag, and nobody
+      // who has already paid it is charged twice.
       function membershipPriceIsCorrect() {
         return incoming().includesAdmissionFee == !admissionAlreadyPaid()
                && incoming().totalAmount ==

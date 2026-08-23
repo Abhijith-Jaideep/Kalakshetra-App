@@ -107,7 +107,13 @@ data class KaraokeRates(
     val isLoaded: Boolean
         get() = monthlyFee > 0
 
-    /** Admission is charged once, so a returning member pays the monthly fee alone. */
+    /**
+     * What it costs to join: the first month, plus admission the first time only.
+     *
+     * Charged as one payment rather than two. Someone joining pays once and is a
+     * member with the month covered, instead of paying to join and then immediately
+     * being asked for money again.
+     */
     fun joiningTotal(includesAdmission: Boolean): Int =
         monthlyFee + if (includesAdmission) admissionFee else 0
 }

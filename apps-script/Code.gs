@@ -289,11 +289,12 @@ function onApproved(booking) {
   }
 
   const paidAt = Date.now();
-  const nextDue = addOneMonth(paidAt);
 
+  // Either way a month has been paid for: joining covers admission AND the first
+  // month in one payment, so the next fee falls a month from now in both cases.
   const fields = {
     lastPaymentAt: { integerValue: String(paidAt) },
-    nextPaymentDueAt: { integerValue: String(nextDue) }
+    nextPaymentDueAt: { integerValue: String(addOneMonth(paidAt)) }
   };
 
   if (type === 'karaoke_membership') {
