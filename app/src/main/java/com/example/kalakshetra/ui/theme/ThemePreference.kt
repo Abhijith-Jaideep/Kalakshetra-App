@@ -7,6 +7,13 @@ object ThemeMode {
     const val SYSTEM = "system"
     const val LIGHT = "light"
     const val DARK = "dark"
+
+    /**
+     * Dark, not SYSTEM: black and gold is the brand, and it is what the app was
+     * designed around. Someone who prefers light can still switch, and their choice
+     * is remembered from then on.
+     */
+    const val DEFAULT = DARK
 }
 
 /**
@@ -22,7 +29,7 @@ class ThemePreference(context: Context) {
         context.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
 
     var mode: String
-        get() = preferences.getString(KEY_MODE, ThemeMode.SYSTEM) ?: ThemeMode.SYSTEM
+        get() = preferences.getString(KEY_MODE, ThemeMode.DEFAULT) ?: ThemeMode.DEFAULT
         set(value) {
             preferences.edit().putString(KEY_MODE, value).apply()
         }

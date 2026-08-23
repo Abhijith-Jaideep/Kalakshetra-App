@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Kalakshetra" parent="android:Theme.Material.Light.NoActionBar" />
+    <!--
+      windowBackground is brand black because the app now starts in dark mode. It is
+      the colour drawn between the splash finishing and Compose drawing its first
+      frame; left light, that gap flashed white against a black splash.
+    -->
+    <style name="Theme.Kalakshetra" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/brand_black</item>
+    </style>
 
     <!--
       Applied to the launcher activity so the very first frame is Kalakshetra's own
