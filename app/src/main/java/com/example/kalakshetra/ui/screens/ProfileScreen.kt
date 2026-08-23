@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.example.kalakshetra.data.model.Booking
 import com.example.kalakshetra.data.model.BookingStatus
 import com.example.kalakshetra.data.model.BookingType
+import com.example.kalakshetra.data.model.HallRentalPolicy
 import com.example.kalakshetra.data.repository.AuthRepository
 import com.example.kalakshetra.data.repository.BookingRepository
 import com.example.kalakshetra.data.repository.PaymentRepository
@@ -502,13 +503,21 @@ private fun BookingHistoryRow(
         }
 
         DetailLine(
-            label = if (booking.status == BookingStatus.CONFIRMED) "Total paid" else "Amount due",
+            label = when {
+                booking.status == BookingStatus.CONFIRMED -> "Total paid"
+                booking.status == BookingStatus.REQUESTED -> "Amount payable"
+                else -> "Amount due"
+            },
             value = "₹${booking.totalAmount}"
         )
 
         // A pending booking is one whose payment never completed. Without this the seat
         // is held but unpayable: the duplicate check blocks registering again.
-        if (onPayClick != null && booking.status == BookingStatus.PENDING) {
+        //
+        // A hall rental is never payable here while it is only requested: the owner has
+        // not yet said the date is free. It becomes payable only once approved, and
+        // only if hall rentals are set to collect payment in the app at all.
+        if (onPayClick != null && HallRentalPolicy.isPayableInApp(booking)) {
             Spacer(modifier = Modifier.height(6.dp))
 
             Button(
@@ -558,7 +567,7 @@ private fun DetailLine(
 @Composable
 private fun StatusBadge(status: String) {
     Text(
-        text = status.replaceFirstChar { it.uppercase() },
+        text = BookingStatus.labelOf(status),
         color = MaterialTheme.colorScheme.primary,
         fontSize = 12.sp,
         fontWeight = FontWeight.Medium,

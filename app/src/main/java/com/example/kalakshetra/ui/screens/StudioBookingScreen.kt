@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.kalakshetra.data.model.Booking
+import com.example.kalakshetra.data.model.BookingStatus
 import com.example.kalakshetra.data.model.BookingType
 import com.example.kalakshetra.data.model.HallPricing
 import com.example.kalakshetra.data.model.Pricing
@@ -49,7 +50,6 @@ import com.example.kalakshetra.ui.components.BookingDateField
 import com.example.kalakshetra.ui.components.BookingTextField
 import com.example.kalakshetra.ui.components.ButtonLabel
 import com.example.kalakshetra.ui.components.formatBookingDate
-import com.example.kalakshetra.ui.components.formatLocalDate
 import com.example.kalakshetra.ui.components.isPastDate
 
 /**
@@ -326,8 +326,13 @@ fun StudioBookingScreen(
                             videoRecording = videoRecording,
                             youtubeLive = youtubeLive,
                             facebookLive = facebookLive,
-                            // Recorded as now: the payment is happening at this moment.
-                            paymentDate = formatLocalDate(System.currentTimeMillis()),
+                            // Waits for the owner rather than for a payment. The hall
+                            // is one room on one date, so availability is decided by
+                            // hand before any money is asked for.
+                            status = BookingStatus.REQUESTED,
+                            // Left blank until the money actually changes hands, which
+                            // happens off the app.
+                            paymentDate = "",
                             // Rates include GST, so the total is the rate itself.
                             totalAmount = totalAmount,
                             gstAmount = Pricing.gstComponentOf(totalAmount),
@@ -356,9 +361,9 @@ fun StudioBookingScreen(
                 ) {
                     ButtonLabel(
                         text = if (isSubmitting) {
-                            "Submitting..."
+                            "Sending request..."
                         } else {
-                            "Confirm Studio Booking"
+                            "Request Studio Booking"
                         },
                         isBusy = isSubmitting
                     )
@@ -399,7 +404,7 @@ private fun StudioPaymentSummary(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = "Payment Summary",
+            text = "Estimate",
             color = MaterialTheme.colorScheme.primary,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold
@@ -558,28 +563,32 @@ private fun StudioConfirmationCard(
         ) {
             Icon(
                 imageVector = Icons.Default.CheckCircle,
-                contentDescription = "Booking submitted",
+                contentDescription = "Request sent",
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(56.dp)
             )
 
             Text(
-                text = "Booking Submitted",
+                text = "Request Sent",
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-                text = "Your studio booking is pending confirmation. Our team will verify " +
-                    "your payment and get in touch.",
+                text = "We will check the hall is free on your date and call you to " +
+                    "confirm and arrange payment. Nothing has been charged yet.",
                 color = MaterialTheme.colorScheme.secondary,
                 fontSize = 14.sp
             )
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            AmountRow(label = "Total Paid", amount = booking.totalAmount, emphasised = true)
+            AmountRow(
+                label = "Amount Payable",
+                amount = booking.totalAmount,
+                emphasised = true
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
