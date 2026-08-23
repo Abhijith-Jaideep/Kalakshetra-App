@@ -121,6 +121,31 @@ class EmailAddressTest {
     }
 
     @Test
+    fun `addresses are stored lower case and trimmed`() {
+        assertEquals(
+            "abhijithjaideep176@gmail.com",
+            EmailAddress.normalise("  Abhijithjaideep176@Gmail.COM  ")
+        )
+    }
+
+    @Test
+    fun `the same inbox typed two ways normalises to one address`() {
+        // Otherwise one person appears as two spellings across a booking, a receipt
+        // and a profile, and a later lookup by address quietly misses.
+        assertEquals(
+            EmailAddress.normalise("Someone@Example.com"),
+            EmailAddress.normalise("someone@example.com")
+        )
+    }
+
+    @Test
+    fun `normalising leaves an already clean address alone`() {
+        val clean = "someone@kalakshetra.org"
+
+        assertEquals(clean, EmailAddress.normalise(clean))
+    }
+
+    @Test
     fun `a valid address has no error`() {
         assertNull(EmailAddress.errorFor("abhijithjaideep176@gmail.com"))
     }

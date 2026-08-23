@@ -53,6 +53,7 @@ import com.example.kalakshetra.ui.components.ButtonLabel
 import com.example.kalakshetra.ui.components.LoadingRow
 import com.example.kalakshetra.ui.components.formatBookingDate
 import com.example.kalakshetra.ui.components.isPastDate
+import com.example.kalakshetra.data.model.EmailAddress
 
 /**
  * Hall / studio booking.
@@ -347,7 +348,7 @@ fun StudioBookingScreen(
                             bookingType = BookingType.HALL_RENTAL,
                             fullName = organization.trim(),
                             phoneNumber = contactNumber.trim(),
-                            email = email.trim(),
+                            email = EmailAddress.normalise(email),
                             organization = organization.trim(),
                             eventType = eventType.trim(),
                             eventDate = formatBookingDate(eventDateMillis!!),

@@ -82,6 +82,16 @@ object EmailAddress {
         "getnada.com"
     )
 
+    /**
+     * The form an address is stored and compared in: trimmed and lower case.
+     *
+     * Case never distinguishes two real inboxes in practice, and every provider this
+     * app will meet treats them as one. Storing what was typed instead means the same
+     * person appears as two spellings across a booking, a receipt and a profile, and
+     * any later lookup by address quietly misses.
+     */
+    fun normalise(input: String): String = input.trim().lowercase()
+
     fun domainOf(input: String): String =
         input.trim().substringAfterLast('@', "").lowercase()
 

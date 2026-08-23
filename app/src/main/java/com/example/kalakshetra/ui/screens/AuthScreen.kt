@@ -135,7 +135,7 @@ fun AuthScreen(
         if (awaitingCode != null) {
             VerifyEmailCard(
                 userId = awaitingCode,
-                email = email.trim(),
+                email = EmailAddress.normalise(email),
                 // Signing up sends one as part of creating the account.
                 codeAlreadySent = true,
                 onVerified = onAuthSuccess
@@ -267,7 +267,7 @@ fun AuthScreen(
                                 isLoading = true
 
                                 authRepository.sendPasswordReset(
-                                    email = email,
+                                    email = EmailAddress.normalise(email),
                                     onSuccess = {
                                         isLoading = false
                                         infoMessage = "If that email has an account, " +
@@ -355,7 +355,7 @@ fun AuthScreen(
                                 // Stored as the bare ten digits, so every number in
                                 // Firestore looks the same however it was typed.
                                 phoneNumber = PhoneNumber.normalise(phoneNumber),
-                                email = email.trim(),
+                                email = EmailAddress.normalise(email),
                                 password = password,
                                 gender = gender,
                                 onSuccess = { uid ->
@@ -382,7 +382,7 @@ fun AuthScreen(
                             )
                         } else {
                             authRepository.login(
-                                email = email,
+                                email = EmailAddress.normalise(email),
                                 password = password,
                                 onSuccess = {
                                     isLoading = false
