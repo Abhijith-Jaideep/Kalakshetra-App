@@ -54,12 +54,18 @@ import com.example.kalakshetra.data.repository.PaymentRepository
 import com.example.kalakshetra.ui.payment.startPaymentFor
 import com.example.kalakshetra.ui.components.ButtonLabel
 import com.example.kalakshetra.ui.components.LoadingRow
+import com.example.kalakshetra.ui.components.VerifyEmailCard
 import com.google.firebase.firestore.FirebaseFirestore
 
 data class ProfileUiState(
     val fullName: String = "User",
     val email: String = "",
-    val phoneNumber: String = ""
+    val phoneNumber: String = "",
+    /**
+     * Defaults to true so the prompt does not flash on screen before the profile has
+     * loaded, and so accounts predating verification are not accused of anything.
+     */
+    val emailVerified: Boolean = true
 )
 
 @Composable
@@ -100,7 +106,8 @@ fun ProfileScreen(
                 profile = ProfileUiState(
                     fullName = document.getString("fullName") ?: "User",
                     email = document.getString("email") ?: "",
-                    phoneNumber = document.getString("phoneNumber") ?: ""
+                    phoneNumber = document.getString("phoneNumber") ?: "",
+                    emailVerified = document.getBoolean("emailVerified") ?: false
                 )
                 isLoading = false
             }
@@ -152,6 +159,25 @@ fun ProfileScreen(
 
             else -> {
                 ProfileHeaderCard(profile = profile)
+
+                // The way back for anyone who closed the app during signup. They are
+                // signed in but unverified, and the rules refuse their bookings, so
+                // without this there is no route to finishing and no explanation of
+                // why nothing works.
+                val uid = authRepository.getCurrentUserId()
+
+                if (!profile.emailVerified && uid != null && profile.email.isNotEmpty()) {
+                    VerifyEmailCard(
+                        userId = uid,
+                        email = profile.email,
+                        // Nothing has been sent by the time this is reached: whatever
+                        // was sent at signup will long since have expired.
+                        codeAlreadySent = false,
+                        onVerified = {
+                            profile = profile.copy(emailVerified = true)
+                        }
+                    )
+                }
 
                 ProfileInfoCard(profile = profile)
 

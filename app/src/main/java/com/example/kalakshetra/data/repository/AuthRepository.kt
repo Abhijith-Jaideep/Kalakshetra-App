@@ -15,7 +15,8 @@ class AuthRepository {
         email: String,
         password: String,
         gender: String,
-        onSuccess: () -> Unit,
+        /** Receives the new user's id, which the caller needs to send a code to. */
+        onSuccess: (String) -> Unit,
         onError: (String) -> Unit
     ) {
         auth.createUserWithEmailAndPassword(email, password)
@@ -41,7 +42,7 @@ class AuthRepository {
                     .document(uid)
                     .set(user)
                     .addOnSuccessListener {
-                        onSuccess()
+                        onSuccess(uid)
                     }
                     .addOnFailureListener { exception ->
                         // The Auth account already exists by this point. Remove it so

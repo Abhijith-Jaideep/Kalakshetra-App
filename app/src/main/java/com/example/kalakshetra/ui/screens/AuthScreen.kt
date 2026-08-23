@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,8 +45,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.kalakshetra.R
+import com.example.kalakshetra.data.model.EmailAddress
 import com.example.kalakshetra.data.model.Gender
+import com.example.kalakshetra.data.model.PhoneNumber
 import com.example.kalakshetra.data.repository.AuthRepository
+import com.example.kalakshetra.data.repository.OtpRepository
+import com.example.kalakshetra.ui.components.VerifyEmailCard
+import kotlinx.coroutines.launch
 
 @Composable
 fun AuthScreen(
@@ -53,6 +59,12 @@ fun AuthScreen(
     modifier: Modifier = Modifier
 ) {
     val authRepository = remember { AuthRepository() }
+    val otpRepository = remember { OtpRepository() }
+    val scope = rememberCoroutineScope()
+
+    // Set once an account exists but has not yet had its code typed back. While it is
+    // set the screen shows the code entry instead of the form.
+    var pendingUserId by remember { mutableStateOf<String?>(null) }
 
     var isSignupMode by remember { mutableStateOf(false) }
 
@@ -115,6 +127,20 @@ fun AuthScreen(
         )
 
         Spacer(modifier = Modifier.height(36.dp))
+
+        val awaitingCode = pendingUserId
+
+        if (awaitingCode != null) {
+            VerifyEmailCard(
+                userId = awaitingCode,
+                email = email.trim(),
+                // Signing up sends one as part of creating the account.
+                codeAlreadySent = true,
+                onVerified = onAuthSuccess
+            )
+
+            return@Column
+        }
 
         Card(
             modifier = Modifier
@@ -228,6 +254,19 @@ fun AuthScreen(
                                 return@Button
                             }
 
+                            // Checked here rather than only at booking time: a wrong
+                            // address means the verification code goes nowhere, and a
+                            // wrong number means nobody can be reached about a booking.
+                            EmailAddress.errorFor(email)?.let {
+                                errorMessage = it
+                                return@Button
+                            }
+
+                            PhoneNumber.errorFor(phoneNumber)?.let {
+                                errorMessage = it
+                                return@Button
+                            }
+
                             if (gender.isBlank()) {
                                 errorMessage = "Please select your gender"
                                 return@Button
@@ -249,13 +288,28 @@ fun AuthScreen(
                         if (isSignupMode) {
                             authRepository.signup(
                                 fullName = fullName,
-                                phoneNumber = phoneNumber,
-                                email = email,
+                                // Stored as the bare ten digits, so every number in
+                                // Firestore looks the same however it was typed.
+                                phoneNumber = PhoneNumber.normalise(phoneNumber),
+                                email = email.trim(),
                                 password = password,
                                 gender = gender,
-                                onSuccess = {
-                                    isLoading = false
-                                    onAuthSuccess()
+                                onSuccess = { uid ->
+                                    // The account exists but is unverified, and the
+                                    // rules will refuse its bookings until a code has
+                                    // been typed back.
+                                    pendingUserId = uid
+
+                                    scope.launch {
+                                        try {
+                                            otpRepository.sendCode(uid)
+                                            isLoading = false
+                                        } catch (exception: Exception) {
+                                            isLoading = false
+                                            errorMessage = exception.message
+                                                ?: "Could not send the code"
+                                        }
+                                    }
                                 },
                                 onError = {
                                     isLoading = false
