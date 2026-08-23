@@ -1,6 +1,7 @@
 package com.example.kalakshetra.ui.components
 
 import android.content.Intent
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import com.example.kalakshetra.data.source.LiveStreamStatus
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
@@ -179,9 +181,25 @@ private fun EmbeddedPlayer(
             initialize(
                 object : AbstractYouTubePlayerListener() {
                     override fun onReady(youTubePlayer: YouTubePlayer) {
-                        // cueVideo, not loadVideo: nothing should start playing over
-                        // someone's mobile data until they tap play.
-                        youTubePlayer.cueVideo(videoId, 0f)
+                        // loadVideo, not cueVideo. Cueing asks the player to prepare a
+                        // specific position, and second 0 of a live broadcast is not a
+                        // position that exists: the stream has no beginning to seek to,
+                        // only a moving DVR window. YouTube answers that with a player
+                        // configuration error, which is what the home screen was
+                        // showing whenever the channel actually was live.
+                        youTubePlayer.loadVideo(videoId, 0f)
+                    }
+
+                    override fun onError(
+                        youTubePlayer: YouTubePlayer,
+                        error: PlayerConstants.PlayerError
+                    ) {
+                        // Without this the player's own error box is the only sign
+                        // anything went wrong, and it reports a raw code with no
+                        // meaning attached. The library names the failure, which is
+                        // the difference between "video unavailable" and knowing
+                        // whether the video, the parameters, or the embed was refused.
+                        Log.w(TAG, "YouTube player error for video $videoId: $error")
                     }
                 }
             )
@@ -208,3 +226,5 @@ private fun EmbeddedPlayer(
             )
     )
 }
+
+private const val TAG = "LiveStreamPlayer"

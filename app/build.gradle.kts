@@ -120,5 +120,8 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.razorpay:checkout:1.6.40")
     implementation("androidx.core:core-splashscreen:1.0.1")
-    implementation("com.pierfrancescosoffritti.androidyoutubeplayer:core:12.1.0")
+    // 12.1.0 (2023) had YouTube answering every embed with error 152, including videos
+    // that are demonstrably embeddable. The player talks to YouTube's IFrame API over a
+    // WebView, so it breaks whenever YouTube tightens what it accepts from an embed.
+    implementation("com.pierfrancescosoffritti.androidyoutubeplayer:core:13.0.0")
 }
