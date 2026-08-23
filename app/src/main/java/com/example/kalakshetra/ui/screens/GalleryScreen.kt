@@ -46,6 +46,7 @@ import com.example.kalakshetra.data.model.GalleryAlbum
 import com.example.kalakshetra.data.model.GalleryImage
 import com.example.kalakshetra.data.repository.GalleryRepository
 import com.example.kalakshetra.data.source.DriveImageSource
+import com.example.kalakshetra.ui.components.LoadingRow
 
 /**
  * Photo albums, each backed by a Google Drive folder.
@@ -107,7 +108,7 @@ fun GalleryScreen(modifier: Modifier = Modifier) {
         Spacer(modifier = Modifier.height(20.dp))
 
         when {
-            isLoading -> StatusText("Loading albums...")
+            isLoading -> LoadingRow("Loading albums...")
 
             errorMessage.isNotEmpty() -> StatusText(errorMessage, isError = true)
 
@@ -238,7 +239,7 @@ private fun AlbumPhotos(
         Spacer(modifier = Modifier.height(16.dp))
 
         when {
-            isLoading -> StatusText("Loading photos...")
+            isLoading -> LoadingRow("Loading photos...")
 
             errorMessage.isNotEmpty() -> StatusText(errorMessage, isError = true)
 

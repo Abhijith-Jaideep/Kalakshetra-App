@@ -47,6 +47,7 @@ import com.example.kalakshetra.data.repository.AuthRepository
 import com.example.kalakshetra.data.repository.BookingRepository
 import com.example.kalakshetra.ui.components.BookingDateField
 import com.example.kalakshetra.ui.components.BookingTextField
+import com.example.kalakshetra.ui.components.ButtonLabel
 import com.example.kalakshetra.ui.components.formatBookingDate
 import com.example.kalakshetra.ui.components.formatLocalDate
 
@@ -352,10 +353,13 @@ fun StudioBookingScreen(
                     ),
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Text(
-                        text = if (isSubmitting) "Submitting..." else "Confirm Studio Booking",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
+                    ButtonLabel(
+                        text = if (isSubmitting) {
+                            "Submitting..."
+                        } else {
+                            "Confirm Studio Booking"
+                        },
+                        isBusy = isSubmitting
                     )
                 }
             }

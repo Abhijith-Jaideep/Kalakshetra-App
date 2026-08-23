@@ -32,6 +32,7 @@ import com.example.kalakshetra.data.model.Event
 import com.example.kalakshetra.data.model.KaraokeMembershipPricing
 import com.example.kalakshetra.data.repository.EventRepository
 import com.example.kalakshetra.ui.components.EventCard
+import com.example.kalakshetra.ui.components.LoadingRow
 
 @Composable
 fun EventsScreen(
@@ -110,7 +111,7 @@ fun EventsScreen(
 
         when {
             isLoading -> item {
-                StatusText(text = "Loading events...")
+                LoadingRow(text = "Loading events...")
             }
 
             errorMessage.isNotEmpty() -> item {

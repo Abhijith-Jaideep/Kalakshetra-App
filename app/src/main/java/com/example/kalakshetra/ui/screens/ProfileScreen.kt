@@ -51,6 +51,8 @@ import com.example.kalakshetra.data.repository.AuthRepository
 import com.example.kalakshetra.data.repository.BookingRepository
 import com.example.kalakshetra.data.repository.PaymentRepository
 import com.example.kalakshetra.ui.payment.startPaymentFor
+import com.example.kalakshetra.ui.components.ButtonLabel
+import com.example.kalakshetra.ui.components.LoadingRow
 import com.google.firebase.firestore.FirebaseFirestore
 
 data class ProfileUiState(
@@ -136,11 +138,7 @@ fun ProfileScreen(
 
         when {
             isLoading -> {
-                Text(
-                    text = "Loading profile...",
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontSize = 14.sp
-                )
+                LoadingRow(text = "Loading profile...")
             }
 
             errorMessage.isNotEmpty() -> {
@@ -392,11 +390,7 @@ fun BookingHistoryCard(
             )
 
             when {
-                isLoading -> Text(
-                    text = "Loading your bookings...",
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontSize = 14.sp
-                )
+                isLoading -> LoadingRow(text = "Loading your bookings...")
 
                 errorMessage.isNotEmpty() -> Text(
                     text = errorMessage,
@@ -527,10 +521,10 @@ private fun BookingHistoryRow(
                 ),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text(
+                ButtonLabel(
                     text = if (isPaying) "Opening payment..." else "Pay Now",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
+                    isBusy = isPaying,
+                    fontSize = 14.sp
                 )
             }
         }

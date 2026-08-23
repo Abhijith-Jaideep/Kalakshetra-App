@@ -53,6 +53,8 @@ import com.example.kalakshetra.data.model.User
 import com.example.kalakshetra.data.repository.AuthRepository
 import com.example.kalakshetra.data.repository.MembershipRepository
 import com.example.kalakshetra.ui.components.formatLocalDate
+import com.example.kalakshetra.ui.components.ButtonLabel
+import com.example.kalakshetra.ui.components.LoadingRow
 
 /**
  * Join a karaoke practice batch, or record a monthly payment.
@@ -137,7 +139,7 @@ fun KaraokeMembershipScreen(
         val pending = pendingBooking
 
         when {
-            isLoading -> StatusMessage("Loading membership...")
+            isLoading -> LoadingRow("Loading membership...")
 
             errorMessage.isNotEmpty() -> StatusMessage(errorMessage, isError = true)
 
@@ -394,10 +396,9 @@ private fun JoinBatchCard(
             ),
             shape = RoundedCornerShape(14.dp)
         ) {
-            Text(
+            ButtonLabel(
                 text = if (isSubmitting) "Submitting..." else "Submit Payment",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
+                isBusy = isSubmitting
             )
         }
     }
@@ -486,10 +487,9 @@ private fun MembershipStatusCard(
                 ),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Text(
+                ButtonLabel(
                     text = if (isSubmitting) "Saving..." else "Submit Monthly Payment",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
+                    isBusy = isSubmitting
                 )
             }
         }

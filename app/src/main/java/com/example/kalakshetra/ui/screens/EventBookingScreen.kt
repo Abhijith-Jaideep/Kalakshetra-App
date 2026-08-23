@@ -56,6 +56,7 @@ import com.example.kalakshetra.data.repository.PaymentRepository
 import com.example.kalakshetra.ui.payment.startPaymentFor
 import com.example.kalakshetra.ui.components.BookingDateField
 import com.example.kalakshetra.ui.components.BookingTextField
+import com.example.kalakshetra.ui.components.ButtonLabel
 import com.example.kalakshetra.ui.components.PaymentSummaryCard
 import com.example.kalakshetra.ui.components.formatBookingDate
 import com.example.kalakshetra.ui.components.formatLocalDate
@@ -408,10 +409,13 @@ fun EventBookingScreen(
                     ),
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Text(
-                        text = if (isSubmitting) "Submitting..." else "Confirm Registration",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
+                    ButtonLabel(
+                        text = if (isSubmitting) {
+                            "Opening payment..."
+                        } else {
+                            "Confirm Registration"
+                        },
+                        isBusy = isSubmitting
                     )
                 }
             }
