@@ -1,9 +1,10 @@
 package com.example.kalakshetra
 
-import com.example.kalakshetra.data.model.HallPricing
-import com.example.kalakshetra.data.model.KaraokeMembershipPricing
+import com.example.kalakshetra.data.model.HallRates
+import com.example.kalakshetra.data.model.KaraokeRates
 import com.example.kalakshetra.data.model.Pricing
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -48,61 +49,91 @@ class PricingTest {
         assertEquals(0, Pricing.netOf(0))
     }
 
+    /**
+     * The rates now live in Firestore, so these are constructed rather than imported.
+     * That is the point of the tests: they check the arithmetic holds for whatever
+     * numbers are configured, not that any particular number is still 2500.
+     */
+    private val hall = HallRates(
+        perHour = 2500,
+        fullDay = 12000,
+        videoRecording = 2500,
+        liveStreamSingle = 2500,
+        liveStreamCombined = 3500
+    )
+
+    private val karaoke = KaraokeRates(admissionFee = 1000, monthlyFee = 500)
+
     @Test
-    fun `hall hourly rate is 2500 per hour, inclusive`() {
-        assertEquals(2500, HallPricing.baseRate(hours = 1, fullDay = false))
-        assertEquals(10000, HallPricing.baseRate(hours = 4, fullDay = false))
+    fun `hourly hall booking multiplies the rate by the hours`() {
+        assertEquals(2500, hall.baseRate(hours = 1, fullDay = false))
+        assertEquals(10000, hall.baseRate(hours = 4, fullDay = false))
     }
 
     @Test
-    fun `hall full day is a flat 12000 regardless of hours`() {
-        assertEquals(12000, HallPricing.baseRate(hours = 0, fullDay = true))
-        assertEquals(12000, HallPricing.baseRate(hours = 9, fullDay = true))
+    fun `a full day ignores the hours entirely`() {
+        assertEquals(12000, hall.baseRate(hours = 0, fullDay = true))
+        assertEquals(12000, hall.baseRate(hours = 9, fullDay = true))
     }
 
     @Test
-    fun `full day only becomes cheaper from the break even hour`() {
-        val breakEven = HallPricing.FULL_DAY_BREAK_EVEN_HOURS
+    fun `the break even point is where the full day stops being worse`() {
+        val breakEven = hall.fullDayBreakEvenHours
 
-        assertTrue(HallPricing.baseRate(breakEven - 1, fullDay = false) < HallPricing.FULL_DAY)
-        assertTrue(HallPricing.baseRate(breakEven, fullDay = false) >= HallPricing.FULL_DAY)
+        assertTrue(hall.baseRate(breakEven - 1, fullDay = false) < hall.fullDay)
+        assertTrue(hall.baseRate(breakEven, fullDay = false) >= hall.fullDay)
     }
 
     @Test
-    fun `live streaming is cheaper combined than two singles`() {
-        assertEquals(0, HallPricing.liveStreamCost(youtube = false, facebook = false))
-        assertEquals(2500, HallPricing.liveStreamCost(youtube = true, facebook = false))
-        assertEquals(2500, HallPricing.liveStreamCost(youtube = false, facebook = true))
-        assertEquals(3500, HallPricing.liveStreamCost(youtube = true, facebook = true))
+    fun `the break even point holds for any rates, not just the current ones`() {
+        // Guards the rounding: at 3000 an hour against 10000, three hours is 9000 and
+        // four is 12000, so the full day only wins from four.
+        val other = HallRates(perHour = 3000, fullDay = 10000)
+
+        assertEquals(4, other.fullDayBreakEvenHours)
+        assertTrue(other.baseRate(3, fullDay = false) < other.fullDay)
+        assertTrue(other.baseRate(4, fullDay = false) >= other.fullDay)
     }
 
     @Test
-    fun `hall add ons stack on top of the rate`() {
-        val total = HallPricing.totalFor(
-            hours = 4,
-            fullDay = false,
+    fun `streaming to both platforms costs less than twice one`() {
+        assertEquals(0, hall.liveStreamCost(youtube = false, facebook = false))
+        assertEquals(2500, hall.liveStreamCost(youtube = true, facebook = false))
+        assertEquals(2500, hall.liveStreamCost(youtube = false, facebook = true))
+        assertEquals(3500, hall.liveStreamCost(youtube = true, facebook = true))
+    }
+
+    @Test
+    fun `a full day with every add-on totals the parts`() {
+        val total = hall.totalFor(
+            hours = 0,
+            fullDay = true,
             videoRecording = true,
             youtubeLive = true,
             facebookLive = true
         )
 
-        // 4 hours at 2500 = 10000, plus 2500 recording, plus 3500 combined stream.
-        assertEquals(16000, total)
+        assertEquals(12000 + 2500 + 3500, total)
     }
 
     @Test
-    fun `sound system is included in the hall rate and never charged separately`() {
-        // The Figma design had a 2000 sound-system add-on. The real rate includes it.
-        assertEquals(2500, HallPricing.totalFor(1, false, false, false, false))
+    fun `an hour with no add-ons costs the hourly rate`() {
+        assertEquals(2500, hall.totalFor(1, false, false, false, false))
     }
 
     @Test
-    fun `karaoke joining is admission plus the first month, inclusive`() {
-        val joining = KaraokeMembershipPricing.ADMISSION_FEE + KaraokeMembershipPricing.MONTHLY_FEE
+    fun `admission is charged once and the monthly fee every time`() {
+        assertEquals(1500, karaoke.joiningTotal(includesAdmission = true))
+        assertEquals(500, karaoke.joiningTotal(includesAdmission = false))
+    }
 
-        assertEquals(1500, joining)
-        // 1500 is the total charged, not a net figure to be grossed up.
-        assertEquals(229, Pricing.gstComponentOf(joining))
-        assertEquals(1271, Pricing.netOf(joining))
+    @Test
+    fun `unloaded rates cannot quote a price`() {
+        // The guard that stops a screen charging nothing before Firestore answers.
+        val empty = HallRates()
+
+        assertFalse(empty.isLoaded)
+        assertEquals(0, empty.totalFor(3, false, true, true, true))
+        assertFalse(KaraokeRates().isLoaded)
     }
 }

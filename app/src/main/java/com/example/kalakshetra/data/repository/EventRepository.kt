@@ -2,7 +2,6 @@ package com.example.kalakshetra.data.repository
 
 import android.util.Log
 import com.example.kalakshetra.data.model.Event
-import com.example.kalakshetra.data.source.EventDataSource
 import com.google.firebase.firestore.FirebaseFirestore
 
 class EventRepository {
@@ -12,9 +11,12 @@ class EventRepository {
     /**
      * Loads events from Firestore, ordered by their sortOrder field.
      *
-     * Until the "events" collection is populated this falls back to
-     * [EventDataSource] so the app stays usable. Remove the fallback once real
-     * event data is in Firestore.
+     * Firestore is the only source. There was once a hardcoded fallback so the app
+     * stayed usable before the collection was populated, and it had to go: the
+     * security rules check a registration's price against events/{eventId}, so an
+     * event that existed only inside the app looked bookable and then failed with
+     * "insufficient permissions" the moment someone tapped Confirm. An empty list is
+     * the honest answer, and the screen says so.
      */
     fun getEvents(
         onSuccess: (List<Event>) -> Unit,
@@ -39,22 +41,19 @@ class EventRepository {
                     }
                 }
 
-                if (events.isEmpty()) {
-                    // Worth shouting about: the fallback keeps the app looking healthy
-                    // while every registration is denied. The security rules read
-                    // events/{eventId} to check the price and seat limit, so booking an
-                    // event that only exists locally fails with "Missing or insufficient
-                    // permissions" at the moment the user taps Confirm.
+                if (events.isEmpty() && snapshot.size() > 0) {
+                    // Documents exist but none survived deserialisation, which means
+                    // the data is malformed rather than absent. Worth distinguishing:
+                    // one says "seed the collection", the other says "check the field
+                    // types in the console".
                     Log.w(
                         TAG,
-                        "Firestore returned no usable events (${snapshot.size()} " +
-                            "documents read). Falling back to EventDataSource: " +
-                            "REGISTRATIONS WILL BE DENIED. Seed the events collection, " +
-                            "and check baseAmount and slot limits are numbers."
+                        "Read ${snapshot.size()} event documents but none were usable. " +
+                            "Check price and slot limits are numbers, not strings."
                     )
                 }
 
-                onSuccess(events.ifEmpty { EventDataSource.events })
+                onSuccess(events)
             }
             .addOnFailureListener { exception ->
                 onError(exception.message ?: "Failed to load events")

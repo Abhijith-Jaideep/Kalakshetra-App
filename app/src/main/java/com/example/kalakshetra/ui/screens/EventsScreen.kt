@@ -29,8 +29,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.kalakshetra.data.model.Event
-import com.example.kalakshetra.data.model.KaraokeMembershipPricing
+import com.example.kalakshetra.data.model.KaraokeRates
 import com.example.kalakshetra.data.repository.EventRepository
+import com.example.kalakshetra.data.repository.PricingRepository
 import com.example.kalakshetra.ui.components.EventCard
 import com.example.kalakshetra.ui.components.LoadingRow
 
@@ -39,6 +40,7 @@ fun EventsScreen(
     modifier: Modifier = Modifier
 ) {
     val eventRepository = remember { EventRepository() }
+    val pricingRepository = remember { PricingRepository() }
 
     var events by remember { mutableStateOf<List<Event>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
@@ -46,7 +48,16 @@ fun EventsScreen(
     var selectedEvent by remember { mutableStateOf<Event?>(null) }
     var showKaraokeMembership by remember { mutableStateOf(false) }
 
+    // Only used for the fee line on the karaoke card, so a failure here is silent:
+    // the card falls back to inviting a tap rather than blocking the events list.
+    var karaokeRates by remember { mutableStateOf(KaraokeRates()) }
+
     LaunchedEffect(Unit) {
+        pricingRepository.getKaraokeRates(
+            onSuccess = { karaokeRates = it },
+            onError = { }
+        )
+
         eventRepository.getEvents(
             onSuccess = {
                 events = it
@@ -105,6 +116,7 @@ fun EventsScreen(
 
         item {
             KaraokeBatchesCard(
+                rates = karaokeRates,
                 onClick = { showKaraokeMembership = true }
             )
         }
@@ -141,6 +153,7 @@ fun EventsScreen(
  */
 @Composable
 private fun KaraokeBatchesCard(
+    rates: KaraokeRates,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -176,8 +189,12 @@ private fun KaraokeBatchesCard(
             )
 
             Text(
-                text = "₹${KaraokeMembershipPricing.ADMISSION_FEE} admission + " +
-                    "₹${KaraokeMembershipPricing.MONTHLY_FEE} monthly",
+                text = if (rates.isLoaded) {
+                    "₹${rates.admissionFee} admission + ₹${rates.monthlyFee} monthly"
+                } else {
+                    // Rather than a confident wrong number while the rates load.
+                    "Tap to see fees"
+                },
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium

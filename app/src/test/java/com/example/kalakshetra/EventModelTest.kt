@@ -2,7 +2,6 @@ package com.example.kalakshetra
 
 import com.example.kalakshetra.data.model.Event
 import com.example.kalakshetra.data.model.EventSlot
-import com.example.kalakshetra.data.source.EventDataSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -57,36 +56,11 @@ class EventModelTest {
     }
 
     @Test
-    fun `fallback events carry the prices actually charged`() {
-        val events = EventDataSource.events.associateBy { it.id }
+    fun `a gender split is only coherent when the halves add up to the limit`() {
+        // The rules enforce each half separately, so a slot whose parts do not sum to
+        // its limit either strands seats or oversells them.
+        val split = EventSlot(label = "Session", limit = 10, maleLimit = 6, femaleLimit = 4)
 
-        // These must match the Firestore documents, because the security rules verify
-        // a booking's amount against the event and would reject a mismatch.
-        assertEquals(100, events.getValue("aarkum-paadam").price)
-        assertEquals(600, events.getValue("ganamela").price)
-        assertEquals(600, events.getValue("special-event").price)
-        assertEquals(5000, events.getValue("kelkkatha-shabdam").price)
-    }
-
-    @Test
-    fun `aarkum paadam has both sunday sittings with their own limits`() {
-        val event = EventDataSource.events.first { it.id == "aarkum-paadam" }
-
-        assertEquals(15, event.slots.getValue("slot1").limit)
-        assertEquals(20, event.slots.getValue("slot2").limit)
-        assertTrue(event.live)
-    }
-
-    @Test
-    fun `ganamela keeps its six four split`() {
-        val slot = EventDataSource.events
-            .first { it.id == "ganamela" }
-            .slots
-            .getValue("slot1")
-
-        assertEquals(10, slot.limit)
-        assertEquals(6, slot.maleLimit)
-        assertEquals(4, slot.femaleLimit)
-        assertEquals(slot.limit, slot.maleLimit + slot.femaleLimit)
+        assertEquals(split.limit, split.maleLimit + split.femaleLimit)
     }
 }

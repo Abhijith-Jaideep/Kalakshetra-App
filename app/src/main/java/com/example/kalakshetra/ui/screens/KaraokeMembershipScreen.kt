@@ -45,13 +45,14 @@ import com.example.kalakshetra.data.model.BookingType
 import com.example.kalakshetra.data.model.Gender
 import com.example.kalakshetra.data.model.KaraokeBatch
 import com.example.kalakshetra.data.model.KaraokeBatches
-import com.example.kalakshetra.data.model.KaraokeMembershipPricing
+import com.example.kalakshetra.data.model.KaraokeRates
 import com.example.kalakshetra.data.model.KaraokeMembershipRules
 import com.example.kalakshetra.data.model.MembershipStatus
 import com.example.kalakshetra.data.model.Pricing
 import com.example.kalakshetra.data.model.User
 import com.example.kalakshetra.data.repository.AuthRepository
 import com.example.kalakshetra.data.repository.MembershipRepository
+import com.example.kalakshetra.data.repository.PricingRepository
 import com.example.kalakshetra.ui.components.formatLocalDate
 import com.example.kalakshetra.ui.components.ButtonLabel
 import com.example.kalakshetra.ui.components.LoadingRow
@@ -70,6 +71,12 @@ fun KaraokeMembershipScreen(
 ) {
     val authRepository = remember { AuthRepository() }
     val membershipRepository = remember { MembershipRepository() }
+    val pricingRepository = remember { PricingRepository() }
+
+    // Fees come from Firestore. No local fallback on purpose: a stale fee would be
+    // shown confidently and then refused by the rules when the payment is attempted.
+    var rates by remember { mutableStateOf(KaraokeRates()) }
+    var ratesError by remember { mutableStateOf("") }
 
     var user by remember { mutableStateOf<User?>(null) }
     var pendingBooking by remember { mutableStateOf<Booking?>(null) }
@@ -82,6 +89,11 @@ fun KaraokeMembershipScreen(
 
     fun reload() {
         isLoading = true
+
+        pricingRepository.getKaraokeRates(
+            onSuccess = { rates = it },
+            onError = { ratesError = it }
+        )
 
         authRepository.getCurrentUser(
             onSuccess = { loaded ->
@@ -139,15 +151,18 @@ fun KaraokeMembershipScreen(
         val pending = pendingBooking
 
         when {
-            isLoading -> LoadingRow("Loading membership...")
+            ratesError.isNotEmpty() -> StatusMessage(ratesError)
+
+            isLoading || !rates.isLoaded -> LoadingRow("Loading membership...")
 
             errorMessage.isNotEmpty() -> StatusMessage(errorMessage, isError = true)
 
             // An unconfirmed payment takes priority: the user has already told us they
             // paid, so offering the form again would invite a duplicate payment.
-            pending != null -> PendingPaymentCard(booking = pending)
+            pending != null -> PendingPaymentCard(rates = rates, booking = pending)
 
             currentUser != null && currentUser.karaokeBatchMember -> MembershipStatusCard(
+                rates = rates,
                 user = currentUser,
                 isSubmitting = isSubmitting,
                 onRecordPayment = {
@@ -156,6 +171,7 @@ fun KaraokeMembershipScreen(
                     isSubmitting = true
 
                     membershipRepository.recordMonthlyPayment(
+                        rates = rates,
                         batchId = currentUser.karaokeBatchId,
                         batchName = batch?.name.orEmpty(),
                         fullName = currentUser.fullName,
@@ -174,6 +190,7 @@ fun KaraokeMembershipScreen(
             )
 
             else -> JoinBatchCard(
+                rates = rates,
                 user = currentUser,
                 selectedBatch = selectedBatch,
                 onBatchSelected = {
@@ -198,6 +215,7 @@ fun KaraokeMembershipScreen(
                     isSubmitting = true
 
                     membershipRepository.requestMembership(
+                        rates = rates,
                         batchId = batch.id,
                         batchName = batch.name,
                         fullName = currentUser?.fullName.orEmpty(),
@@ -221,6 +239,7 @@ fun KaraokeMembershipScreen(
 
 @Composable
 private fun PendingPaymentCard(
+    rates: KaraokeRates,
     booking: Booking,
     modifier: Modifier = Modifier
 ) {
@@ -257,7 +276,7 @@ private fun PendingPaymentCard(
         if (booking.includesAdmissionFee) {
             InfoRow(
                 label = "Admission fee",
-                value = "₹${KaraokeMembershipPricing.ADMISSION_FEE} included"
+                value = "₹${rates.admissionFee} included"
             )
         }
 
@@ -269,6 +288,7 @@ private fun PendingPaymentCard(
 
 @Composable
 private fun JoinBatchCard(
+    rates: KaraokeRates,
     user: User?,
     selectedBatch: KaraokeBatch?,
     onBatchSelected: (KaraokeBatch) -> Unit,
@@ -281,8 +301,7 @@ private fun JoinBatchCard(
     // is rejoining has already paid it, so they owe the monthly fee only.
     val payingAdmission = user?.admissionFeePaid != true
 
-    val joiningFee = KaraokeMembershipPricing.MONTHLY_FEE +
-        if (payingAdmission) KaraokeMembershipPricing.ADMISSION_FEE else 0
+    val joiningFee = rates.joiningTotal(includesAdmission = payingAdmission)
 
     OutlinedCard(modifier = modifier) {
         Text(
@@ -346,7 +365,7 @@ private fun JoinBatchCard(
             if (payingAdmission) {
                 AmountRow(
                     label = "Admission fee (one time)",
-                    amount = KaraokeMembershipPricing.ADMISSION_FEE
+                    amount = rates.admissionFee
                 )
             } else {
                 Text(
@@ -358,7 +377,7 @@ private fun JoinBatchCard(
 
             AmountRow(
                 label = "Monthly fee",
-                amount = KaraokeMembershipPricing.MONTHLY_FEE
+                amount = rates.monthlyFee
             )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
@@ -372,7 +391,7 @@ private fun JoinBatchCard(
             Text(
                 text = "Includes GST (${Pricing.GST_PERCENT}%) of " +
                     "₹${Pricing.gstComponentOf(joiningFee)}. " +
-                    "₹${KaraokeMembershipPricing.MONTHLY_FEE} is due every month after this.",
+                    "₹${rates.monthlyFee} is due every month after this.",
                 color = MaterialTheme.colorScheme.secondary,
                 fontSize = 12.sp
             )
@@ -406,6 +425,7 @@ private fun JoinBatchCard(
 
 @Composable
 private fun MembershipStatusCard(
+    rates: KaraokeRates,
     user: User,
     isSubmitting: Boolean,
     onRecordPayment: () -> Unit,
@@ -473,7 +493,7 @@ private fun MembershipStatusCard(
         if (status != MembershipStatus.LAPSED) {
             AmountRow(
                 label = "Monthly fee (incl. GST)",
-                amount = KaraokeMembershipPricing.MONTHLY_FEE,
+                amount = rates.monthlyFee,
                 emphasised = true
             )
 

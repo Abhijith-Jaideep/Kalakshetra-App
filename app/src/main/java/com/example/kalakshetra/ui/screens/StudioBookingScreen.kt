@@ -42,13 +42,15 @@ import androidx.compose.ui.unit.sp
 import com.example.kalakshetra.data.model.Booking
 import com.example.kalakshetra.data.model.BookingStatus
 import com.example.kalakshetra.data.model.BookingType
-import com.example.kalakshetra.data.model.HallPricing
+import com.example.kalakshetra.data.model.HallRates
 import com.example.kalakshetra.data.model.Pricing
 import com.example.kalakshetra.data.repository.AuthRepository
 import com.example.kalakshetra.data.repository.BookingRepository
+import com.example.kalakshetra.data.repository.PricingRepository
 import com.example.kalakshetra.ui.components.BookingDateField
 import com.example.kalakshetra.ui.components.BookingTextField
 import com.example.kalakshetra.ui.components.ButtonLabel
+import com.example.kalakshetra.ui.components.LoadingRow
 import com.example.kalakshetra.ui.components.formatBookingDate
 import com.example.kalakshetra.ui.components.isPastDate
 
@@ -64,6 +66,13 @@ fun StudioBookingScreen(
 ) {
     val authRepository = remember { AuthRepository() }
     val bookingRepository = remember { BookingRepository() }
+    val pricingRepository = remember { PricingRepository() }
+
+    // Rates come from Firestore, so nothing can be quoted until they arrive. There is
+    // deliberately no built-in fallback: a stale rate would be quoted confidently and
+    // then rejected by the rules at the moment of booking.
+    var rates by remember { mutableStateOf(HallRates()) }
+    var ratesError by remember { mutableStateOf("") }
 
     var organization by remember { mutableStateOf("") }
     var contactNumber by remember { mutableStateOf("") }
@@ -82,6 +91,11 @@ fun StudioBookingScreen(
     var confirmedBooking by remember { mutableStateOf<Booking?>(null) }
 
     LaunchedEffect(Unit) {
+        pricingRepository.getHallRates(
+            onSuccess = { rates = it },
+            onError = { ratesError = it }
+        )
+
         authRepository.getCurrentUser(
             onSuccess = { user ->
                 if (user != null) {
@@ -96,7 +110,7 @@ fun StudioBookingScreen(
 
     val hours = hoursText.toIntOrNull() ?: 0
 
-    val totalAmount = HallPricing.totalFor(
+    val totalAmount = rates.totalFor(
         hours = hours,
         fullDay = fullDay,
         videoRecording = videoRecording,
@@ -128,6 +142,21 @@ fun StudioBookingScreen(
         )
 
         Spacer(modifier = Modifier.height(20.dp))
+
+        if (ratesError.isNotEmpty()) {
+            Text(
+                text = ratesError,
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 14.sp
+            )
+
+            return@Column
+        }
+
+        if (!rates.isLoaded) {
+            LoadingRow(text = "Loading rates...")
+            return@Column
+        }
 
         val booking = confirmedBooking
 
@@ -210,7 +239,7 @@ fun StudioBookingScreen(
                 )
 
                 CheckRow(
-                    label = "Full day booking (₹${HallPricing.FULL_DAY})",
+                    label = "Full day booking (₹${rates.fullDay})",
                     checked = fullDay,
                     enabled = !isSubmitting,
                     onCheckedChange = {
@@ -232,10 +261,10 @@ fun StudioBookingScreen(
                         keyboardType = KeyboardType.Number
                     )
 
-                    if (hours >= HallPricing.FULL_DAY_BREAK_EVEN_HOURS) {
+                    if (hours >= rates.fullDayBreakEvenHours) {
                         Text(
                             text = "Full day is cheaper at $hours hours. " +
-                                "Tick full day booking to pay ₹${HallPricing.FULL_DAY}.",
+                                "Tick full day booking to pay ₹${rates.fullDay}.",
                             color = MaterialTheme.colorScheme.secondary,
                             fontSize = 13.sp
                         )
@@ -251,7 +280,7 @@ fun StudioBookingScreen(
                     )
 
                     CheckRow(
-                        label = "Video recording (+₹${HallPricing.VIDEO_RECORDING})",
+                        label = "Video recording (+₹${rates.videoRecording})",
                         checked = videoRecording,
                         enabled = !isSubmitting,
                         onCheckedChange = { videoRecording = it }
@@ -272,14 +301,15 @@ fun StudioBookingScreen(
                     )
 
                     Text(
-                        text = "Live streaming is ₹${HallPricing.LIVE_STREAM_SINGLE} for one " +
-                            "platform, ₹${HallPricing.LIVE_STREAM_COMBINED} for both.",
+                        text = "Live streaming is ₹${rates.liveStreamSingle} for one " +
+                            "platform, ₹${rates.liveStreamCombined} for both.",
                         color = MaterialTheme.colorScheme.secondary,
                         fontSize = 12.sp
                     )
                 }
 
                 StudioPaymentSummary(
+                    rates = rates,
                     hours = hours,
                     fullDay = fullDay,
                     videoRecording = videoRecording,
@@ -375,6 +405,7 @@ fun StudioBookingScreen(
 
 @Composable
 private fun StudioPaymentSummary(
+    rates: HallRates,
     hours: Int,
     fullDay: Boolean,
     videoRecording: Boolean,
@@ -382,9 +413,9 @@ private fun StudioPaymentSummary(
     facebookLive: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val hallCost = HallPricing.baseRate(hours = hours, fullDay = fullDay)
-    val liveCost = HallPricing.liveStreamCost(youtube = youtubeLive, facebook = facebookLive)
-    val recordingCost = if (videoRecording) HallPricing.VIDEO_RECORDING else 0
+    val hallCost = rates.baseRate(hours = hours, fullDay = fullDay)
+    val liveCost = rates.liveStreamCost(youtube = youtubeLive, facebook = facebookLive)
+    val recordingCost = if (videoRecording) rates.videoRecording else 0
 
     val totalAmount = hallCost + recordingCost + liveCost
 

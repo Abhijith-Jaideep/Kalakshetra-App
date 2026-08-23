@@ -3,7 +3,7 @@
 import com.example.kalakshetra.data.model.Booking
 import com.example.kalakshetra.data.model.BookingStatus
 import com.example.kalakshetra.data.model.BookingType
-import com.example.kalakshetra.data.model.KaraokeMembershipPricing
+import com.example.kalakshetra.data.model.KaraokeRates
 import com.example.kalakshetra.data.model.KaraokeMembershipRules
 import com.example.kalakshetra.data.model.Pricing
 import com.example.kalakshetra.data.model.User
@@ -38,11 +38,12 @@ class MembershipRepository {
         phoneNumber: String,
         paymentDate: String,
         includeAdmission: Boolean,
+        /** Read from Firestore by the caller, so the amount matches what the rules check. */
+        rates: KaraokeRates,
         onSuccess: (Booking) -> Unit,
         onError: (String) -> Unit
     ) {
-        val totalAmount = KaraokeMembershipPricing.MONTHLY_FEE +
-            if (includeAdmission) KaraokeMembershipPricing.ADMISSION_FEE else 0
+        val totalAmount = rates.joiningTotal(includesAdmission = includeAdmission)
 
         createMembershipBooking(
             bookingType = BookingType.KARAOKE_MEMBERSHIP,
@@ -65,6 +66,7 @@ class MembershipRepository {
         fullName: String,
         phoneNumber: String,
         paymentDate: String,
+        rates: KaraokeRates,
         onSuccess: (Booking) -> Unit,
         onError: (String) -> Unit
     ) {
@@ -75,7 +77,7 @@ class MembershipRepository {
             fullName = fullName,
             phoneNumber = phoneNumber,
             paymentDate = paymentDate,
-            totalAmount = KaraokeMembershipPricing.MONTHLY_FEE,
+            totalAmount = rates.monthlyFee,
             includesAdmissionFee = false,
             onSuccess = onSuccess,
             onError = onError
