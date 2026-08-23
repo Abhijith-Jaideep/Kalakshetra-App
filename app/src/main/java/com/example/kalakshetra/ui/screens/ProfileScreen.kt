@@ -56,6 +56,7 @@ import com.example.kalakshetra.ui.components.ButtonLabel
 import com.example.kalakshetra.ui.components.LoadingRow
 import com.example.kalakshetra.ui.components.VerifyEmailCard
 import com.google.firebase.firestore.FirebaseFirestore
+import com.example.kalakshetra.data.repository.userMessage
 
 data class ProfileUiState(
     val fullName: String = "User",
@@ -112,7 +113,7 @@ fun ProfileScreen(
                 isLoading = false
             }
             .addOnFailureListener { exception ->
-                errorMessage = exception.message ?: "Failed to load profile"
+                errorMessage = exception.userMessage()
                 isLoading = false
             }
 

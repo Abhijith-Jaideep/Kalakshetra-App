@@ -4,6 +4,7 @@ import android.app.Activity
 import com.example.kalakshetra.data.repository.PaymentRepository
 import com.razorpay.Checkout
 import org.json.JSONObject
+import com.example.kalakshetra.data.repository.userMessage
 
 /**
  * Bridges Razorpay's Activity-based callbacks back into Compose.
@@ -66,7 +67,7 @@ object RazorpayCheckout {
         try {
             checkout.open(activity, options)
         } catch (exception: Exception) {
-            deliver(Result.Failed(exception.message ?: "Could not open payment"))
+            deliver(Result.Failed(exception.userMessage()))
         }
     }
 

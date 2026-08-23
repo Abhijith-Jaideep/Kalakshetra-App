@@ -187,7 +187,7 @@ class BookingRepository {
         }
             .addOnSuccessListener { onSuccess(finalBooking) }
             .addOnFailureListener { exception ->
-                onError(exception.message ?: "Could not complete registration")
+                onError(exception.userMessage())
             }
     }
 
@@ -227,7 +227,7 @@ class BookingRepository {
                 onSuccess(counters.associateBy { it.slotId })
             }
             .addOnFailureListener { exception ->
-                onError(exception.message ?: "Failed to load seat counts")
+                onError(exception.userMessage())
             }
     }
 
@@ -282,7 +282,7 @@ class BookingRepository {
         }
             .addOnSuccessListener { onSuccess() }
             .addOnFailureListener { exception ->
-                onError(exception.message ?: "Failed to release seat")
+                onError(exception.userMessage())
             }
     }
 
@@ -320,7 +320,7 @@ class BookingRepository {
                 onSuccess(bookings.sortedByDescending { it.createdAt })
             }
             .addOnFailureListener { exception ->
-                onError(exception.message ?: "Failed to load bookings")
+                onError(exception.userMessage())
             }
     }
 
@@ -349,7 +349,7 @@ class BookingRepository {
             .set(finalBooking)
             .addOnSuccessListener { onSuccess() }
             .addOnFailureListener { exception ->
-                onError(exception.message ?: "Failed to create booking")
+                onError(exception.userMessage())
             }
     }
 

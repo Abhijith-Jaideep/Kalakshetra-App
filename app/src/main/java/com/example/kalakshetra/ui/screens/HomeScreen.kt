@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.kalakshetra.R
 import com.example.kalakshetra.data.model.Booking
+import com.example.kalakshetra.data.model.BookingStatus
 import com.example.kalakshetra.data.model.BookingType
 import com.example.kalakshetra.data.model.Event
 import com.example.kalakshetra.data.repository.BookingRepository
@@ -281,7 +282,7 @@ fun NextEventCard(
                 .padding(16.dp)
         ) {
             Text(
-                text = stringResource(R.string.next_live_event),
+                text = stringResource(R.string.next_registered_event),
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
@@ -290,7 +291,7 @@ fun NextEventCard(
             Spacer(Modifier.height(8.dp))
 
             Text(
-                text = "You have not registered for any event.",
+                text = "You have not registered for any event yet.",
                 color = MaterialTheme.colorScheme.secondary,
                 fontSize = 14.sp
             )
@@ -326,7 +327,7 @@ private fun MyNextEvent(
                 .padding(16.dp)
         ) {
             Text(
-                text = "Your Next Event",
+                text = stringResource(R.string.next_registered_event),
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
@@ -369,7 +370,7 @@ private fun MyNextEvent(
 
             booking?.status?.takeIf { it.isNotEmpty() }?.let { status ->
                 Text(
-                    text = "Status: ${status.replaceFirstChar { it.uppercase() }}",
+                    text = "Status: ${BookingStatus.labelOf(status)}",
                     color = MaterialTheme.colorScheme.secondary,
                     fontSize = 14.sp
                 )

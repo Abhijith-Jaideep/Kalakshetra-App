@@ -36,8 +36,10 @@ class PricingRepository {
 
                 onSuccess(rates)
             }
-            .addOnFailureListener { exception ->
-                onError(exception.message ?: MISSING_RATES)
+            .addOnFailureListener {
+                // The reason does not help here: whether the read was denied or the
+                // network was down, the screen cannot quote a price either way.
+                onError(MISSING_RATES)
             }
     }
 
@@ -58,8 +60,10 @@ class PricingRepository {
 
                 onSuccess(rates)
             }
-            .addOnFailureListener { exception ->
-                onError(exception.message ?: MISSING_RATES)
+            .addOnFailureListener {
+                // The reason does not help here: whether the read was denied or the
+                // network was down, the screen cannot quote a price either way.
+                onError(MISSING_RATES)
             }
     }
 

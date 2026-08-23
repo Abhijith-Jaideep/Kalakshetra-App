@@ -70,14 +70,14 @@ function sendOtp(body) {
     sentAt: { integerValue: String(Date.now()) }
   });
 
-  MailApp.sendEmail({
+  MailApp.sendEmail(withSender({
     to: email,
     subject: code + ' is your Kalakshetra verification code',
     body: 'Your verification code is ' + code + '.\n\n' +
       'It expires in ' + OTP_TTL_MINUTES + ' minutes.\n\n' +
       'If you did not create a Kalakshetra account, you can ignore this email.\n\n' +
       'The Kalakshetra Events Hub, Kalady'
-  });
+  }));
 
   return { success: true };
 }
@@ -133,6 +133,32 @@ function verifyOtp(body) {
   deleteDocument(OTP_COLLECTION + '/' + userId);
 
   return { success: true };
+}
+
+/**
+ * Adds the sending identity to a mail.
+ *
+ * Apps Script sends as whoever authorised the project, which would be a personal
+ * account. Set MAIL_FROM in Script Properties to the Kalakshetra address to send as
+ * that instead. The address must already be a verified alias on the sending account
+ * ("Send mail as" in Gmail settings, under Accounts): Google will not let a script
+ * send from an address the account cannot prove it owns, and an unverified one throws
+ * rather than falling back.
+ *
+ * The display name is set either way, so the mail reads as being from The Kalakshetra
+ * even before an alias is configured.
+ */
+function withSender(message) {
+  message.name = 'The Kalakshetra';
+
+  const from = PropertiesService.getScriptProperties().getProperty('MAIL_FROM');
+
+  if (from) {
+    message.from = from;
+    message.replyTo = from;
+  }
+
+  return message;
 }
 
 /** Six digits, from a generator meant for keys rather than dice. */

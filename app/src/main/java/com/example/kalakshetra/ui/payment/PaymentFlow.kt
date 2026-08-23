@@ -6,6 +6,7 @@ import com.example.kalakshetra.data.model.BookingStatus
 import com.example.kalakshetra.data.repository.PaymentRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import com.example.kalakshetra.data.repository.userMessage
 
 /**
  * Takes an existing PENDING booking through payment.
@@ -35,7 +36,7 @@ fun startPaymentFor(
         val order = try {
             paymentRepository.createOrder(booking.bookingId)
         } catch (exception: Exception) {
-            onFailed(exception.message ?: "Could not start payment")
+            onFailed(exception.userMessage())
             return@launch
         }
 

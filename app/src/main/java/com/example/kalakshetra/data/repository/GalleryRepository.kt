@@ -19,7 +19,7 @@ class GalleryRepository {
                 onSuccess(snapshot.toObjects(GalleryAlbum::class.java))
             }
             .addOnFailureListener { exception ->
-                onError(exception.message ?: "Failed to load albums")
+                onError(exception.userMessage())
             }
     }
 

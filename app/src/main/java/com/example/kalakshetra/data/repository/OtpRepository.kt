@@ -76,9 +76,7 @@ class OtpRepository {
 
             JSONObject(text)
         } catch (exception: Exception) {
-            throw OtpException(
-                exception.message ?: "Could not reach the verification service"
-            )
+            throw OtpException(exception.userMessage())
         } finally {
             connection.disconnect()
         }

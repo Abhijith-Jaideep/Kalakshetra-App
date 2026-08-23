@@ -56,7 +56,7 @@ class EventRepository {
                 onSuccess(events)
             }
             .addOnFailureListener { exception ->
-                onError(exception.message ?: "Failed to load events")
+                onError(exception.userMessage())
             }
     }
 
@@ -72,7 +72,7 @@ class EventRepository {
                 onSuccess(document.toObject(Event::class.java))
             }
             .addOnFailureListener { exception ->
-                onError(exception.message ?: "Failed to load event")
+                onError(exception.userMessage())
             }
     }
 

@@ -47,6 +47,7 @@ import com.example.kalakshetra.data.model.GalleryImage
 import com.example.kalakshetra.data.repository.GalleryRepository
 import com.example.kalakshetra.data.source.DriveImageSource
 import com.example.kalakshetra.ui.components.LoadingRow
+import com.example.kalakshetra.data.repository.userMessage
 
 /**
  * Photo albums, each backed by a Google Drive folder.
@@ -207,7 +208,7 @@ private fun AlbumPhotos(
         try {
             images = DriveImageSource.listImages(album.driveFolderId)
         } catch (exception: Exception) {
-            errorMessage = exception.message ?: "Could not load photos"
+            errorMessage = exception.userMessage()
         }
 
         isLoading = false

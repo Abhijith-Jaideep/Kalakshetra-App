@@ -77,8 +77,10 @@ class PaymentRepository {
         val endpoint = BuildConfig.PAYMENTS_ENDPOINT
 
         if (endpoint.isBlank()) {
+            // Misconfiguration rather than anything the person did, so it says who to
+            // tell. The fix is paymentsEndpoint in local.properties.
             throw PaymentException(
-                "Payments are not set up yet. Add paymentsEndpoint to local.properties."
+                "Payments are not available right now. Please contact us."
             )
         }
 
@@ -105,10 +107,18 @@ class PaymentRepository {
             val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
 
             if (text.isBlank()) {
-                throw PaymentException("No reply from the payment server")
+                throw PaymentException(
+                    "The payment service did not respond. Please try again."
+                )
             }
 
             return JSONObject(text)
+        } catch (exception: PaymentException) {
+            throw exception
+        } catch (exception: Exception) {
+            // A dropped connection or a reply that is not JSON. Either way the raw
+            // text is no use to anyone holding a phone.
+            throw PaymentException(exception.userMessage())
         } finally {
             connection.disconnect()
         }

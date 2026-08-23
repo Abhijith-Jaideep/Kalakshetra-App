@@ -8,7 +8,10 @@
     <string name="subscribers">Members</string>
     <string name="events">Events</string>
     <string name="years">Years</string>
-    <string name="next_live_event">Live Event</string>
+    <!-- Both states of the card on the home screen: the event this user has
+         registered for, or the prompt shown when they have not. "Live Event" read
+         as a broadcast, which is the Live Stream section further down. -->
+    <string name="next_registered_event">Your Next Event</string>
     <!--
       The YouTube channel whose live stream plays on the home screen. Find it at
       YouTube Studio > Settings > Channel > Advanced, or in the channel URL after

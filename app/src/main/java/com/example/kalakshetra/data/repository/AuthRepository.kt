@@ -50,11 +50,11 @@ class AuthRepository {
                         // which would make signing up again fail with
                         // "email already in use".
                         result.user?.delete()
-                        onError(exception.message ?: "Failed to save user profile")
+                        onError(exception.userMessage())
                     }
             }
             .addOnFailureListener { exception ->
-                onError(exception.message ?: "Signup failed")
+                onError(exception.userMessage())
             }
     }
 
@@ -69,8 +69,25 @@ class AuthRepository {
                 onSuccess()
             }
             .addOnFailureListener { exception ->
-                onError(exception.message ?: "Login failed")
+                onError(exception.userMessage())
             }
+    }
+
+    /**
+     * Emails a password reset link.
+     *
+     * Firebase reports success whether or not an account exists, and this passes that
+     * through unchanged. Saying "no account with that email" would turn the login
+     * screen into a way of asking which of your customers have accounts.
+     */
+    fun sendPasswordReset(
+        email: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        auth.sendPasswordResetEmail(email.trim())
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { exception -> onError(exception.userMessage()) }
     }
 
     /** Loads the signed-in user's profile document, used to prefill booking forms. */
@@ -92,7 +109,7 @@ class AuthRepository {
                 onSuccess(document.toObject(User::class.java))
             }
             .addOnFailureListener { exception ->
-                onError(exception.message ?: "Failed to load profile")
+                onError(exception.userMessage())
             }
     }
 

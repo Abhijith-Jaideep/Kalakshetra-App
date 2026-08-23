@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.kalakshetra.data.repository.OtpRepository
 import kotlinx.coroutines.launch
+import com.example.kalakshetra.data.repository.userMessage
 
 /**
  * Sends and checks the email verification code.
@@ -138,7 +139,7 @@ fun VerifyEmailCard(
                             otpRepository.sendCode(userId)
                             sent = true
                         } catch (exception: Exception) {
-                            message = exception.message ?: "Could not send the code"
+                            message = exception.userMessage()
                         }
 
                         isBusy = false
@@ -161,7 +162,7 @@ fun VerifyEmailCard(
                         isBusy = false
                         onVerified()
                     } catch (exception: Exception) {
-                        message = exception.message ?: "Could not verify the code"
+                        message = exception.userMessage()
                         // Cleared so a wrong code is not resubmitted by a second tap.
                         code = ""
                         isBusy = false

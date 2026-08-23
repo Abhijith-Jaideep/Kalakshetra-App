@@ -72,6 +72,8 @@ fun AuthScreen(
     var phoneNumber by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var infoMessage by remember { mutableStateOf("") }
     var gender by remember { mutableStateOf("") }
 
     var errorMessage by remember { mutableStateOf("") }
@@ -231,6 +233,63 @@ fun AuthScreen(
                     isPassword = true
                 )
 
+                if (isSignupMode) {
+                    AuthTextField(
+                        value = confirmPassword,
+                        onValueChange = {
+                            confirmPassword = it
+                            errorMessage = ""
+                        },
+                        label = "Confirm Password",
+                        isPassword = true
+                    )
+                } else {
+                    Text(
+                        text = "Forgot password?",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = !isLoading) {
+                                errorMessage = ""
+                                infoMessage = ""
+
+                                // Checked here so the reset email cannot be sent to a
+                                // typo, which would look to the person like it worked.
+                                val problem = EmailAddress.errorFor(email)
+
+                                if (problem != null) {
+                                    errorMessage = problem
+                                    return@clickable
+                                }
+
+                                isLoading = true
+
+                                authRepository.sendPasswordReset(
+                                    email = email,
+                                    onSuccess = {
+                                        isLoading = false
+                                        infoMessage = "If that email has an account, " +
+                                            "a reset link is on its way."
+                                    },
+                                    onError = {
+                                        isLoading = false
+                                        errorMessage = it
+                                    }
+                                )
+                            }
+                    )
+                }
+
+                if (infoMessage.isNotEmpty()) {
+                    Text(
+                        text = infoMessage,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 13.sp
+                    )
+                }
+
                 if (errorMessage.isNotEmpty()) {
                     Text(
                         text = errorMessage,
@@ -269,6 +328,11 @@ fun AuthScreen(
 
                             if (gender.isBlank()) {
                                 errorMessage = "Please select your gender"
+                                return@Button
+                            }
+
+                            if (password != confirmPassword) {
+                                errorMessage = "The passwords do not match"
                                 return@Button
                             }
                         } else {
@@ -364,6 +428,16 @@ fun AuthScreen(
                         .clickable {
                             isSignupMode = !isSignupMode
                             errorMessage = ""
+                            infoMessage = ""
+
+                            // Both password fields are cleared on the way across.
+                            // Carrying one over means somebody who mistyped their
+                            // password on login finds the mistake pre-filled as the
+                            // password for the account they are about to create, and
+                            // they cannot see it to check. The email is kept: it is
+                            // visible, and retyping it is the annoying part.
+                            password = ""
+                            confirmPassword = ""
                         },
                     textAlign = TextAlign.Center
                 )

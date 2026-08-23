@@ -129,7 +129,7 @@ class MembershipRepository {
             .set(booking)
             .addOnSuccessListener { onSuccess(booking) }
             .addOnFailureListener { exception ->
-                onError(exception.message ?: "Failed to submit payment")
+                onError(exception.userMessage())
             }
     }
 
@@ -163,7 +163,7 @@ class MembershipRepository {
                 onSuccess(pending)
             }
             .addOnFailureListener { exception ->
-                onError(exception.message ?: "Failed to load membership status")
+                onError(exception.userMessage())
             }
     }
 
@@ -186,7 +186,7 @@ class MembershipRepository {
             .get()
             .addOnSuccessListener { snapshot -> onSuccess(snapshot.size()) }
             .addOnFailureListener { exception ->
-                onError(exception.message ?: "Failed to load batch")
+                onError(exception.userMessage())
             }
     }
 
@@ -232,11 +232,11 @@ class MembershipRepository {
                 batch.commit()
                     .addOnSuccessListener { onComplete(lapsed.size) }
                     .addOnFailureListener { exception ->
-                        onError(exception.message ?: "Failed to remove lapsed memberships")
+                        onError(exception.userMessage())
                     }
             }
             .addOnFailureListener { exception ->
-                onError(exception.message ?: "Failed to load memberships")
+                onError(exception.userMessage())
             }
     }
 
