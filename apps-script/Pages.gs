@@ -27,6 +27,20 @@ const BUSINESS_EMAIL = 'kalakshetra.events.hub@gmail.com';
 const BUSINESS_PHONE = '+91 81389 69095';
 
 /** Every page, so the index and the footer stay in step with what exists. */
+/**
+ * A link to another page here.
+ *
+ * Both halves of this matter, and a plain <a href="?page=x"> fails on both counts.
+ * Apps Script serves the page inside an iframe on googleusercontent.com, so a
+ * relative href resolves against the iframe's own URL rather than /exec and lands
+ * on nothing -- a blank page. getUrl() gives the real /exec address, and target
+ * _top navigates the outer window instead of the frame we are trapped in.
+ */
+function pageLink(id, text) {
+  return '<a target="_top" href="' + ScriptApp.getService().getUrl() +
+    '?page=' + id + '">' + text + '</a>';
+}
+
 function pageIndex() {
   return [
     { id: 'about', title: 'About Us' },
@@ -65,7 +79,7 @@ function doGet(e) {
  */
 function pageShell(title, body) {
   const links = pageIndex().map(function (p) {
-    return '<a href="?page=' + p.id + '">' + p.title + '</a>';
+    return pageLink(p.id, p.title);
   }).join(' &middot; ');
 
   return '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
@@ -94,7 +108,7 @@ function pageShell(title, body) {
 
 function indexPage() {
   const links = pageIndex().map(function (p) {
-    return '<li><a href="?page=' + p.id + '">' + p.title + '</a></li>';
+    return '<li>' + pageLink(p.id, p.title) + '</li>';
   }).join('');
 
   return '<h1>' + BUSINESS_NAME + '</h1>' +
@@ -218,7 +232,7 @@ function privacyPage() {
     'and gives back any seat you were holding. It cannot be undone. If you no longer ' +
     'have the app, email us from your registered address and we will do it for you ' +
     'within 30 days. Full instructions are on the ' +
-    '<a href="?page=delete">account deletion page</a>.</p>' +
+    pageLink('delete', 'account deletion page') + '.</p>' +
 
     '<h2>Children</h2>' +
     '<p>The app is not aimed at children under 13, and we do not knowingly create ' +
@@ -287,8 +301,8 @@ function termsPage() {
     '<h2>Changes to a programme</h2>' +
     '<p>We may have to change a date, a time or a line-up. If we do, we will tell ' +
     'you as early as we can. If we cancel a programme you have paid for, you get ' +
-    'your money back in full; see <a href="?page=refunds">Cancellation and ' +
-    'Refunds</a>.</p>' +
+    'your money back in full; see ' +
+    pageLink('refunds', 'Cancellation and Refunds') + '.</p>' +
 
     '<h2>The app itself</h2>' +
     '<p>We do our best to keep the app working and its information correct, but we ' +
@@ -388,5 +402,5 @@ function deletePage() {
     '<p>Records of payments already made are kept by our payment provider, and by us ' +
     'where we are required to keep them for tax and accounting. These are financial ' +
     'records of a completed transaction, not an account, and they cannot be deleted ' +
-    'on request. See the <a href="?page=privacy">Privacy Policy</a>.</p>';
+    'on request. See the ' + pageLink('privacy', 'Privacy Policy') + '.</p>';
 }
