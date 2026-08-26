@@ -29,13 +29,24 @@ object EventSchedule {
      * The next date [event] runs on, or null when the event has no fixed schedule and
      * the date has to be chosen by hand.
      *
-     * An event running today counts as the next occurrence.
+     * An event running today counts as the next occurrence only while today's
+     * sittings are still to come. Once the last one has finished, today is spent and
+     * the answer rolls to the following occurrence: nobody can register at nine in the
+     * evening for a session that ended at five.
+     *
+     * An event whose slots carry no end time keeps the old behaviour and stays today's
+     * event until midnight.
      */
-    fun nextOccurrence(event: Event, fromMillis: Long = System.currentTimeMillis()): Long? =
-        when (event.recurrence) {
+    fun nextOccurrence(event: Event, fromMillis: Long = System.currentTimeMillis()): Long? {
+        // Asking from tomorrow, rather than filtering afterwards, is what makes this
+        // work for the monthly case too: a spent second Saturday has to roll into next
+        // month, and only the search knows how to find that.
+        val from = if (isSpentToday(event, fromMillis)) startOfNextDay(fromMillis) else fromMillis
+
+        return when (event.recurrence) {
             Recurrence.WEEKLY -> {
                 if (event.dayOfWeek in Calendar.SUNDAY..Calendar.SATURDAY) {
-                    nextWeekly(dayOfWeek = event.dayOfWeek, fromMillis = fromMillis)
+                    nextWeekly(dayOfWeek = event.dayOfWeek, fromMillis = from)
                 } else {
                     null
                 }
@@ -46,7 +57,7 @@ object EventSchedule {
                     nextMonthlyNthWeekday(
                         dayOfWeek = event.dayOfWeek,
                         weekOfMonth = event.weekOfMonth,
-                        fromMillis = fromMillis
+                        fromMillis = from
                     )
                 } else {
                     null
@@ -55,6 +66,51 @@ object EventSchedule {
 
             else -> null
         }
+    }
+
+    /**
+     * True when [event] runs today and today's last sitting has already finished.
+     *
+     * False whenever the answer is not knowable -- no end time configured, or the
+     * event does not run today -- so an unconfigured event is never skipped by
+     * accident.
+     */
+    fun isSpentToday(event: Event, fromMillis: Long = System.currentTimeMillis()): Boolean {
+        val endMinute = event.lastSlotEndMinuteOfDay
+
+        if (endMinute <= 0) {
+            return false
+        }
+
+        val now = Calendar.getInstance().apply { timeInMillis = fromMillis }
+
+        if (now.get(Calendar.DAY_OF_WEEK) != event.dayOfWeek) {
+            return false
+        }
+
+        // A monthly event only runs on its nth weekday, so any other week is not its
+        // day at all and nothing has been spent.
+        if (event.recurrence == Recurrence.MONTHLY_NTH_WEEKDAY) {
+            val todayStart = startOfDay(fromMillis).timeInMillis
+            val thisMonths = nthWeekdayOfMonth(
+                year = now.get(Calendar.YEAR),
+                month = now.get(Calendar.MONTH),
+                dayOfWeek = event.dayOfWeek,
+                weekOfMonth = event.weekOfMonth
+            )
+
+            if (thisMonths != todayStart) {
+                return false
+            }
+        }
+
+        val minutesNow = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+
+        return minutesNow >= endMinute
+    }
+
+    private fun startOfNextDay(fromMillis: Long): Long =
+        startOfDay(fromMillis).apply { add(Calendar.DAY_OF_MONTH, 1) }.timeInMillis
 
     /** The next [dayOfWeek] on or after the given day. */
     fun nextWeekly(dayOfWeek: Int, fromMillis: Long): Long {
@@ -100,7 +156,7 @@ object EventSchedule {
     }
 
     /** Null when the month does not contain that many of the given weekday. */
-    private fun nthWeekdayOfMonth(
+    fun nthWeekdayOfMonth(
         year: Int,
         month: Int,
         dayOfWeek: Int,
