@@ -5,6 +5,7 @@ import com.example.kalakshetra.data.model.BookingStatus
 import com.example.kalakshetra.data.model.BookingType
 import com.example.kalakshetra.data.model.HallRentalPolicy
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -70,14 +71,35 @@ class StudioApprovalTest {
     }
 
     @Test
-    fun `statuses read as plain english`() {
-        assertEquals("Awaiting approval", BookingStatus.labelOf(BookingStatus.REQUESTED))
-        assertEquals("Approved", BookingStatus.labelOf(BookingStatus.APPROVED))
-        assertEquals("Confirmed", BookingStatus.labelOf(BookingStatus.CONFIRMED))
+    fun `a known status is translated rather than shown raw`() {
+        // The wording moved into strings.xml so it could be translated, so this can
+        // no longer assert on the English. What it can still catch is a status that
+        // was never given a resource and so falls through to the raw value: that
+        // would surface "Requested" on screen instead of "Awaiting approval".
+        //
+        // These come back empty in a JVM test because AppStrings has no Context here.
+        // Empty is fine for this check; the point is only that it is not the raw
+        // status capitalised.
+        listOf(
+            BookingStatus.REQUESTED,
+            BookingStatus.APPROVED,
+            BookingStatus.PENDING,
+            BookingStatus.CONFIRMED,
+            BookingStatus.CANCELLED
+        ).forEach { status ->
+            assertNotEquals(
+                "$status has no resource and fell through to the raw value",
+                status.replaceFirstChar { it.uppercase() },
+                BookingStatus.labelOf(status)
+            )
+        }
     }
 
     @Test
     fun `an unknown status still displays rather than showing nothing`() {
+        // A status the app has not heard of, written by the backend, is capitalised
+        // and shown as-is. Better a word in English than a blank where a status
+        // should be.
         assertEquals("Expired", BookingStatus.labelOf("expired"))
     }
 }

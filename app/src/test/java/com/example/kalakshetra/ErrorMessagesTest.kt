@@ -3,6 +3,7 @@ package com.example.kalakshetra
 import com.example.kalakshetra.data.model.ErrorMessages
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -12,33 +13,44 @@ import java.net.UnknownHostException
 /**
  * Nothing an SDK wrote should ever reach a screen.
  *
- * These check the two halves of that: known failures get wording someone can act on,
- * and unknown ones fall back rather than leaking whatever the exception said.
+ * These used to assert on the English sentences. They cannot any more: the wording
+ * moved into strings.xml so it could be translated, and these functions now return
+ * resource ids. A plain JVM test has no resources to resolve those against, so what
+ * is checked here is the mapping -- which failure gets which message, and which
+ * failures must be indistinguishable from each other. The wording itself is now the
+ * translators' problem rather than a thing to assert on.
  */
 class ErrorMessagesTest {
 
     @Test
-    fun `a wrong password does not mention credentials being malformed`() {
-        val message = ErrorMessages.forAuthCode("ERROR_INVALID_CREDENTIAL")
-
-        assertEquals("Email or password is incorrect.", message)
-    }
-
-    @Test
-    fun `a wrong password and an unknown account are indistinguishable`() {
+    fun `a bad credential and an unknown account are indistinguishable`() {
         // Telling them apart would answer "does this person have an account here"
-        // for anyone who asks.
+        // for anyone who cares to ask.
         assertEquals(
             ErrorMessages.forAuthCode("ERROR_WRONG_PASSWORD"),
             ErrorMessages.forAuthCode("ERROR_USER_NOT_FOUND")
         )
+        assertEquals(
+            ErrorMessages.forAuthCode("ERROR_WRONG_PASSWORD"),
+            ErrorMessages.forAuthCode("ERROR_INVALID_CREDENTIAL")
+        )
     }
 
     @Test
-    fun `signing up with a taken email suggests logging in`() {
-        val message = ErrorMessages.forAuthCode("ERROR_EMAIL_ALREADY_IN_USE")
+    fun `a bad sign in is not the generic message`() {
+        // It has wording of its own; falling back would lose what went wrong.
+        assertNotEquals(
+            ErrorMessages.GENERIC,
+            ErrorMessages.forAuthCode("ERROR_INVALID_CREDENTIAL")
+        )
+    }
 
-        assertTrue(message.contains("logging in"))
+    @Test
+    fun `a taken email is its own message, not a sign in failure`() {
+        val taken = ErrorMessages.forAuthCode("ERROR_EMAIL_ALREADY_IN_USE")
+
+        assertNotEquals(ErrorMessages.GENERIC, taken)
+        assertNotEquals(ErrorMessages.forAuthCode("ERROR_WRONG_PASSWORD"), taken)
     }
 
     @Test
@@ -48,18 +60,26 @@ class ErrorMessagesTest {
     }
 
     @Test
-    fun `a denied write points at verification rather than blaming the person`() {
-        val message = ErrorMessages.forFirestoreCode("PERMISSION_DENIED")
-
-        assertTrue(message.contains("verify your email"))
-        assertFalse(message.contains("PERMISSION"))
+    fun `an unknown firestore code falls back too`() {
+        assertEquals(ErrorMessages.GENERIC, ErrorMessages.forFirestoreCode("SOMETHING_NEW"))
+        assertEquals(ErrorMessages.GENERIC, ErrorMessages.forFirestoreCode(null))
     }
 
     @Test
     fun `being offline reads the same whichever layer noticed`() {
+        // Firestore and a plain HTTP call fail differently, but to the person it is
+        // the same problem and should say the same thing.
         assertEquals(
             ErrorMessages.forFirestoreCode("UNAVAILABLE"),
             ErrorMessages.forNetwork(UnknownHostException("kalakshetra"))
+        )
+    }
+
+    @Test
+    fun `a timeout reads the same whichever layer noticed`() {
+        assertEquals(
+            ErrorMessages.forFirestoreCode("DEADLINE_EXCEEDED"),
+            ErrorMessages.forNetwork(SocketTimeoutException("timeout"))
         )
     }
 
@@ -69,9 +89,15 @@ class ErrorMessagesTest {
         val timeout = ErrorMessages.forNetwork(SocketTimeoutException("timeout"))
         val other = ErrorMessages.forNetwork(IOException("broken pipe"))
 
-        assertTrue(offline.contains("No internet"))
-        assertTrue(timeout.contains("too long"))
-        assertTrue(other.contains("Could not connect"))
+        assertNotEquals(offline, timeout)
+        assertNotEquals(offline, other)
+        assertNotEquals(timeout, other)
+    }
+
+    @Test
+    fun `something that is not an IO failure is not reported as a network problem`() {
+        assertEquals(ErrorMessages.GENERIC, ErrorMessages.forNetwork(IllegalStateException()))
+        assertEquals(ErrorMessages.GENERIC, ErrorMessages.forNetwork(null))
     }
 
     @Test
@@ -90,39 +116,10 @@ class ErrorMessagesTest {
 
     @Test
     fun `our own wording is kept`() {
-        // Written for a person, and more useful than the generic fallback.
-        assertFalse(ErrorMessages.isTechnical("That code is not right. 3 attempts left."))
+        // Written for a person, and more useful than the generic fallback. This is
+        // what lets a backend message through unaltered.
         assertFalse(ErrorMessages.isTechnical("You are already registered for this slot."))
         assertFalse(ErrorMessages.isTechnical("Please select a date that has not passed"))
-    }
-
-    @Test
-    fun `readable keeps ours and replaces theirs`() {
-        assertEquals(
-            "You are already registered for this slot.",
-            ErrorMessages.readable("You are already registered for this slot.")
-        )
-        assertEquals(
-            ErrorMessages.GENERIC,
-            ErrorMessages.readable("com.google.android.gms.tasks.RuntimeExecutionException")
-        )
-    }
-
-    @Test
-    fun `no message offers a code or a class name`() {
-        val everything = listOf(
-            ErrorMessages.GENERIC,
-            ErrorMessages.forAuthCode("ERROR_INVALID_CREDENTIAL"),
-            ErrorMessages.forAuthCode("ERROR_TOO_MANY_REQUESTS"),
-            ErrorMessages.forFirestoreCode("PERMISSION_DENIED"),
-            ErrorMessages.forFirestoreCode("UNAVAILABLE"),
-            ErrorMessages.forNetwork(IOException())
-        )
-
-        everything.forEach { message ->
-            assertFalse("leaks a code: $message", message.contains("ERROR_"))
-            assertFalse("leaks a class: $message", message.contains("Exception"))
-            assertTrue("not a sentence: $message", message.endsWith("."))
-        }
+        assertFalse(ErrorMessages.isTechnical("This slot is full. Please choose another."))
     }
 }

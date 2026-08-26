@@ -2,8 +2,10 @@ package com.example.kalakshetra
 
 import com.example.kalakshetra.data.model.Event
 import com.example.kalakshetra.data.model.EventSchedule
+import com.example.kalakshetra.data.model.EventSlot
 import com.example.kalakshetra.data.model.Recurrence
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -120,5 +122,101 @@ class EventScheduleTest {
         val event = Event(id = "broken", recurrence = Recurrence.WEEKLY, dayOfWeek = 0)
 
         assertNull(EventSchedule.nextOccurrence(event, dateOf(2026, Calendar.AUGUST, 17)))
+    }
+
+    // ---------------------------------------------------- a day that is already over
+
+    private fun sundayEvent(endMinuteOfDay: Int) = Event(
+        recurrence = Recurrence.WEEKLY,
+        dayOfWeek = Calendar.SUNDAY,
+        slots = mapOf(
+            "slot1" to EventSlot(limit = 15, endMinuteOfDay = 780),
+            "slot2" to EventSlot(limit = 20, endMinuteOfDay = endMinuteOfDay)
+        )
+    )
+
+    private fun sundayAt(hour: Int, minute: Int = 0): Long =
+        Calendar.getInstance().apply {
+            set(Calendar.YEAR, 2026)
+            set(Calendar.MONTH, Calendar.AUGUST)
+            set(Calendar.DAY_OF_MONTH, 23) // a Sunday
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+
+    private fun dayOfMonth(millis: Long): Int =
+        Calendar.getInstance().apply { timeInMillis = millis }.get(Calendar.DAY_OF_MONTH)
+
+    @Test
+    fun `before the last sitting ends, today is still the next occurrence`() {
+        val event = sundayEvent(endMinuteOfDay = 1020)
+
+        assertEquals(23, dayOfMonth(EventSchedule.nextOccurrence(event, sundayAt(16))!!))
+    }
+
+    @Test
+    fun `once the last sitting ends, the next occurrence is the following week`() {
+        val event = sundayEvent(endMinuteOfDay = 1020)
+
+        // 17:00 exactly: the session is over, so today is spent.
+        assertEquals(30, dayOfMonth(EventSchedule.nextOccurrence(event, sundayAt(17))!!))
+        assertEquals(30, dayOfMonth(EventSchedule.nextOccurrence(event, sundayAt(21))!!))
+    }
+
+    @Test
+    fun `the last sitting is what counts, not the first`() {
+        val event = sundayEvent(endMinuteOfDay = 1020)
+
+        // Past the morning slot's 13:00 but not the afternoon's 17:00.
+        assertFalse(EventSchedule.isSpentToday(event, sundayAt(14)))
+    }
+
+    @Test
+    fun `an event with no end times behaves as it always did`() {
+        // Nothing configured means nothing is knowable, so today stands until midnight
+        // rather than being skipped on a guess.
+        val event = Event(
+            recurrence = Recurrence.WEEKLY,
+            dayOfWeek = Calendar.SUNDAY,
+            slots = mapOf("slot1" to EventSlot(limit = 15))
+        )
+
+        assertFalse(EventSchedule.isSpentToday(event, sundayAt(23, 59)))
+        assertEquals(23, dayOfMonth(EventSchedule.nextOccurrence(event, sundayAt(23, 59))!!))
+    }
+
+    @Test
+    fun `a day that is not the event's day is never spent`() {
+        val event = sundayEvent(endMinuteOfDay = 1020)
+
+        // Monday evening, well past 17:00, but not this event's day.
+        val monday = sundayAt(21) + 24L * 60 * 60 * 1000
+
+        assertFalse(EventSchedule.isSpentToday(event, monday))
+    }
+
+    @Test
+    fun `a spent monthly occurrence rolls into the next month`() {
+        // Ganamela: second Saturday. 8 August 2026 is the second Saturday.
+        val ganamela = Event(
+            recurrence = Recurrence.MONTHLY_NTH_WEEKDAY,
+            dayOfWeek = Calendar.SATURDAY,
+            weekOfMonth = 2,
+            slots = mapOf("slot1" to EventSlot(limit = 10, endMinuteOfDay = 1020))
+        )
+
+        val secondSaturdayEvening = Calendar.getInstance().apply {
+            set(2026, Calendar.AUGUST, 8, 21, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+
+        val next = Calendar.getInstance().apply {
+            timeInMillis = EventSchedule.nextOccurrence(ganamela, secondSaturdayEvening)!!
+        }
+
+        assertEquals(Calendar.SEPTEMBER, next.get(Calendar.MONTH))
+        assertEquals(Calendar.SATURDAY, next.get(Calendar.DAY_OF_WEEK))
     }
 }

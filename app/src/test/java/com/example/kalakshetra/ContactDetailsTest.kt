@@ -2,6 +2,7 @@ package com.example.kalakshetra
 
 import com.example.kalakshetra.data.model.EmailAddress
 import com.example.kalakshetra.data.model.PhoneNumber
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -61,13 +62,19 @@ class PhoneNumberTest {
 
     @Test
     fun `blank input asks for a number rather than complaining about its shape`() {
-        assertEquals("Please enter your phone number", PhoneNumber.errorFor("  "))
+        // errorFor returns a string resource id, not a sentence, so what can be
+        // checked here is which message was chosen rather than how it is worded.
+        assertEquals(R.string.error_enter_phone, PhoneNumber.errorFor("  "))
     }
 
     @Test
     fun `a wrong leading digit is reported differently from a wrong length`() {
-        assertTrue(PhoneNumber.errorFor("5000000000")!!.contains("6, 7, 8 or 9"))
-        assertTrue(PhoneNumber.errorFor("94003")!!.contains("10 digits"))
+        assertEquals(R.string.error_phone_prefix, PhoneNumber.errorFor("5000000000"))
+        assertEquals(R.string.error_phone_length, PhoneNumber.errorFor("94003"))
+
+        // The distinction is the point: "too short" and "cannot start with 5" send
+        // someone to different corrections.
+        assertNotEquals(PhoneNumber.errorFor("5000000000"), PhoneNumber.errorFor("94003"))
     }
 
     @Test
@@ -117,7 +124,13 @@ class EmailAddressTest {
 
     @Test
     fun `blank input asks for an address rather than complaining about its shape`() {
-        assertEquals("Please enter your email address", EmailAddress.errorFor(""))
+        assertEquals(R.string.error_enter_email, EmailAddress.errorFor(""))
+    }
+
+    @Test
+    fun `a disposable address is reported differently from a malformed one`() {
+        assertEquals(R.string.error_email_disposable, EmailAddress.errorFor("a@yopmail.com"))
+        assertEquals(R.string.error_email_invalid, EmailAddress.errorFor("notanemail"))
     }
 
     @Test
