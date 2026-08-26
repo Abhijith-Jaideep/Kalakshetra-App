@@ -34,6 +34,10 @@ import com.example.kalakshetra.data.repository.EventRepository
 import com.example.kalakshetra.data.repository.PricingRepository
 import com.example.kalakshetra.ui.components.EventCard
 import com.example.kalakshetra.ui.components.LoadingRow
+import androidx.activity.compose.BackHandler
+import com.example.kalakshetra.data.model.KaraokeBatches
+import androidx.compose.ui.res.stringResource
+import com.example.kalakshetra.R
 
 @Composable
 fun EventsScreen(
@@ -47,6 +51,12 @@ fun EventsScreen(
     var errorMessage by remember { mutableStateOf("") }
     var selectedEvent by remember { mutableStateOf<Event?>(null) }
     var showKaraokeMembership by remember { mutableStateOf(false) }
+
+    // Which event card is open, by id. Held here rather than inside the card so that
+    // only one is open at a time, and so it is not lost when the LazyColumn recycles
+    // a card that has scrolled off screen. Null means all closed, which is the state
+    // the list opens in.
+    var expandedEventId by remember { mutableStateOf<String?>(null) }
 
     // Only used for the fee line on the karaoke card, so a failure here is silent:
     // the card falls back to inviting a tap rather than blocking the events list.
@@ -69,6 +79,14 @@ fun EventsScreen(
             }
         )
     }
+
+    // These sub-screens are shown by a flag rather than being navigation
+    // destinations, so the system Back button knows nothing about them: without this
+    // it pops the whole Events tab and leaves the screen the person was reading. Each
+    // handler does exactly what the "Back" in the screen's own header does.
+    BackHandler(enabled = selectedEvent != null) { selectedEvent = null }
+
+    BackHandler(enabled = showKaraokeMembership) { showKaraokeMembership = false }
 
     val event = selectedEvent
 
@@ -93,24 +111,30 @@ fun EventsScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(24.dp),
+            // Horizontal only. A bottom inset here is dead space the list can never
+            // scroll into, which is what left a gap above the nav bar.
+            .padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(bottom = 120.dp)
+        // 24dp at the bottom like the other screens; 8dp left the last card almost
+        // against the nav bar at the end of the list.
+        contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp)
     ) {
         item {
             Text(
-                text = "Events Registration",
+                text = stringResource(R.string.events_registration),
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 28.sp,
+                lineHeight = 39.sp,
                 fontWeight = FontWeight.Bold
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Explore Kalakshetra programs and register your participation.",
+                text = stringResource(R.string.events_subtitle),
                 color = MaterialTheme.colorScheme.secondary,
-                fontSize = 14.sp
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
             )
         }
 
@@ -123,7 +147,7 @@ fun EventsScreen(
 
         when {
             isLoading -> item {
-                LoadingRow(text = "Loading events...")
+                LoadingRow(text = stringResource(R.string.loading_events))
             }
 
             errorMessage.isNotEmpty() -> item {
@@ -134,12 +158,22 @@ fun EventsScreen(
             }
 
             events.isEmpty() -> item {
-                StatusText(text = "No events are open for registration right now.")
+                StatusText(text = stringResource(R.string.no_events_open))
             }
 
             else -> items(events) { eventItem ->
                 EventCard(
                     event = eventItem,
+                    expanded = expandedEventId == eventItem.id,
+                    // One open at a time. The point of collapsing was to make the
+                    // list scannable, and four cards open at once undoes that.
+                    onToggle = {
+                        expandedEventId = if (expandedEventId == eventItem.id) {
+                            null
+                        } else {
+                            eventItem.id
+                        }
+                    },
                     onBookClick = { selectedEvent = eventItem }
                 )
             }
@@ -176,34 +210,57 @@ private fun KaraokeBatchesCard(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                text = "Karaoke Practice Batches",
+                text = stringResource(R.string.karaoke_batches_title),
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 20.sp,
+                lineHeight = 28.sp,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-                text = "General and Pink batches, every Tuesday and Friday.",
+                text = stringResource(R.string.karaoke_batches_days),
                 color = MaterialTheme.colorScheme.secondary,
-                fontSize = 14.sp
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
             )
+
+            // Read from KaraokeBatches rather than written out here, so the times on
+            // this card cannot drift from the ones on the batch picker.
+            KaraokeBatches.all.forEach { batch ->
+                Text(
+                    text = stringResource(
+                        R.string.batch_and_timing,
+                        stringResource(batch.nameRes),
+                        batch.timing
+                    ),
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                )
+            }
 
             Text(
                 text = if (rates.isLoaded) {
-                    "₹${rates.admissionFee} admission + ₹${rates.monthlyFee} monthly"
+                    stringResource(
+                        R.string.admission_plus_monthly,
+                        rates.admissionFee,
+                        rates.monthlyFee
+                    )
                 } else {
                     // Rather than a confident wrong number while the rates load.
-                    "Tap to see fees"
+                    stringResource(R.string.tap_to_see_fees)
                 },
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 14.sp,
+                lineHeight = 20.sp,
                 fontWeight = FontWeight.Medium
             )
 
             Text(
-                text = "Tap to join or manage membership →",
+                text = stringResource(R.string.tap_to_join_membership),
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 13.sp,
+                lineHeight = 18.sp,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -222,6 +279,7 @@ private fun StatusText(
         } else {
             MaterialTheme.colorScheme.secondary
         },
-        fontSize = 14.sp
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
     )
 }

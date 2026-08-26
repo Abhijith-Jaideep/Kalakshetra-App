@@ -62,8 +62,11 @@ import com.example.kalakshetra.ui.components.formatBookingDate
 import com.example.kalakshetra.ui.components.formatLocalDate
 import com.example.kalakshetra.ui.components.formatLocalDateWithDay
 import com.example.kalakshetra.ui.components.isPastDate
+import androidx.compose.ui.res.stringResource
+import com.example.kalakshetra.R
+import androidx.annotation.StringRes
+import com.example.kalakshetra.ui.theme.localised
 
-private const val COMPLIMENTARY_NOTE = "* Evening tea and snacks are complementary"
 
 /**
  * Participation registration form for a single [event].
@@ -80,6 +83,7 @@ fun EventBookingScreen(
 ) {
     val authRepository = remember { AuthRepository() }
     val bookingRepository = remember { BookingRepository() }
+    val context = LocalContext.current
     val paymentRepository = remember { PaymentRepository() }
 
     val scope = rememberCoroutineScope()
@@ -157,12 +161,13 @@ fun EventBookingScreen(
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(24.dp)
-            .padding(bottom = 120.dp)
+            .padding(bottom = 24.dp)
     ) {
         Text(
-            text = "← Back",
+            text = stringResource(R.string.back),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 16.sp,
+            lineHeight = 22.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.clickable { onBackClick() }
         )
@@ -220,18 +225,30 @@ fun EventBookingScreen(
             ) {
                 Column {
                     Text(
-                        text = "${event.title} Participation",
+                        text = stringResource(
+                            R.string.event_participation,
+                            localised(event.title, event.titleMl)
+                        ),
                         color = MaterialTheme.colorScheme.primary,
                         fontSize = 20.sp,
+                        lineHeight = 28.sp,
                         fontWeight = FontWeight.Bold
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
 
                     Text(
-                        text = "${event.day} · ${event.time}",
+                        // The Malayalam day and time when Firestore has them.
+                        // This line read "Every 2nd Saturday - 2:00 PM" in the
+                        // middle of an otherwise Malayalam page.
+                        text = stringResource(
+                            R.string.day_dot_time,
+                            localised(event.day, event.dayMl),
+                            localised(event.time, event.timeMl)
+                        ),
                         color = MaterialTheme.colorScheme.secondary,
-                        fontSize = 14.sp
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
                     )
                 }
 
@@ -241,7 +258,7 @@ fun EventBookingScreen(
                     )
                 } else {
                     BookingDateField(
-                        label = "Preferred Event Date *",
+                        label = stringResource(R.string.preferred_event_date_required),
                         selectedDateMillis = requestedDateMillis,
                         onDateSelected = {
                             requestedDateMillis = it
@@ -257,8 +274,8 @@ fun EventBookingScreen(
                         fullName = it
                         errorMessage = ""
                     },
-                    label = "Full Name *",
-                    placeholder = "Enter your full name",
+                    label = stringResource(R.string.full_name_required),
+                    placeholder = stringResource(R.string.enter_full_name),
                     enabled = !isSubmitting
                 )
 
@@ -268,8 +285,8 @@ fun EventBookingScreen(
                         whatsappNumber = it
                         errorMessage = ""
                     },
-                    label = "WhatsApp Number *",
-                    placeholder = "+91 98765 43210",
+                    label = stringResource(R.string.whatsapp_number_required),
+                    placeholder = stringResource(R.string.whatsapp_hint),
                     enabled = !isSubmitting,
                     keyboardType = KeyboardType.Phone
                 )
@@ -298,20 +315,35 @@ fun EventBookingScreen(
                         },
                         enabled = !isSubmitting
                     )
+                } else {
+                    // A single-slot event has no picker, so its seat counts would
+                    // otherwise never be shown. Ganamela is exactly that case, and it
+                    // is the one event where the split matters: six places for men and
+                    // four for women fill at different rates, and someone needs to see
+                    // the side that applies to them before they fill the form in.
+                    val onlySlot = event.orderedSlots.firstOrNull()
+
+                    if (onlySlot != null && onlySlot.second.hasGenderSplit) {
+                        SplitSeatsRow(
+                            slot = onlySlot.second,
+                            counter = slotCounts[onlySlot.first]
+                        )
+                    }
                 }
 
                 PaymentSummaryCard(
-                    title = "Payment Details",
-                    label = "Amount Payable",
+                    title = stringResource(R.string.payment_details),
+                    label = stringResource(R.string.amount_payable),
                     totalAmount = event.price,
-                    footnote = COMPLIMENTARY_NOTE
+                    footnote = stringResource(R.string.complimentary_note)
                 )
 
                 if (errorMessage.isNotEmpty()) {
                     Text(
                         text = errorMessage,
                         color = MaterialTheme.colorScheme.error,
-                        fontSize = 13.sp
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
                     )
                 }
 
@@ -331,12 +363,12 @@ fun EventBookingScreen(
                         )
 
                         if (validationError != null) {
-                            errorMessage = validationError
+                            errorMessage = context.getString(validationError)
                             return@Button
                         }
 
                         if (slot == null) {
-                            errorMessage = "Please select a time slot"
+                            errorMessage = context.getString(R.string.error_select_slot)
                             return@Button
                         }
 
@@ -412,9 +444,9 @@ fun EventBookingScreen(
                 ) {
                     ButtonLabel(
                         text = if (isSubmitting) {
-                            "Opening payment..."
+                            stringResource(R.string.opening_payment)
                         } else {
-                            "Confirm Registration"
+                            stringResource(R.string.confirm_registration)
                         },
                         isBusy = isSubmitting
                     )
@@ -436,7 +468,7 @@ private fun SlotSelector(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        FieldLabel(text = "Select Time Slot *")
+        FieldLabel(text = stringResource(R.string.select_time_slot_required))
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -464,24 +496,75 @@ private fun SlotSelector(
                             } else {
                                 MaterialTheme.colorScheme.secondary
                             },
-                            fontSize = 15.sp
+                            fontSize = 15.sp,
+                            lineHeight = 21.sp,
                         )
 
                         Text(
                             text = when {
-                                alreadyBooked -> "You are registered for this slot"
-                                allowed == 0 -> "Open"
+                                alreadyBooked -> stringResource(R.string.registered_for_this_slot)
+                                allowed == 0 -> stringResource(R.string.slot_open)
+
+                                // A split slot shows both sides, whether or not a
+                                // gender has been picked yet. Ganamela's six and four
+                                // fill at different rates, and someone deciding
+                                // whether to come needs to see the side that applies
+                                // to them rather than a total that hides it.
+                                slot.hasGenderSplit -> stringResource(
+                                    R.string.seats_men_women,
+                                    (slot.maleLimit - (counter?.maleCount ?: 0))
+                                        .coerceAtLeast(0),
+                                    slot.maleLimit,
+                                    (slot.femaleLimit - (counter?.femaleCount ?: 0))
+                                        .coerceAtLeast(0),
+                                    slot.femaleLimit
+                                )
+
                                 slotAvailable ->
-                                    "$remaining seats available out of $allowed seats"
-                                else -> "Full"
+                                    stringResource(R.string.seats_available_of, remaining, allowed)
+                                else -> stringResource(R.string.slot_full)
                             },
                             color = MaterialTheme.colorScheme.secondary,
-                            fontSize = 12.sp
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
                         )
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * How many places are left on each side of a gender split.
+ *
+ * Advisory, like every other count on this screen: the write transaction is what
+ * actually stops an overbooking. This exists so somebody is not filling in a form for
+ * a side that is already full.
+ */
+@Composable
+private fun SplitSeatsRow(
+    slot: EventSlot,
+    counter: SlotCounter?,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        FieldLabel(text = stringResource(R.string.seats_remaining))
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = stringResource(
+                R.string.seats_men_women,
+                (slot.maleLimit - (counter?.maleCount ?: 0)).coerceAtLeast(0),
+                slot.maleLimit,
+                (slot.femaleLimit - (counter?.femaleCount ?: 0)).coerceAtLeast(0),
+                slot.femaleLimit
+            ),
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 15.sp,
+            lineHeight = 21.sp
+        )
     }
 }
 
@@ -505,14 +588,17 @@ private fun GenderSelector(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        FieldLabel(text = "Gender *")
+        FieldLabel(text = stringResource(R.string.gender_required))
 
         Spacer(modifier = Modifier.height(8.dp))
 
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf(Gender.MALE to "Male", Gender.FEMALE to "Female").forEach { (value, label) ->
+            listOf(
+                Gender.MALE to stringResource(R.string.male),
+                Gender.FEMALE to stringResource(R.string.female)
+            ).forEach { (value, label) ->
                 SelectableRow(
                     selected = selectedGender == value,
                     enabled = enabled,
@@ -522,7 +608,8 @@ private fun GenderSelector(
                     Text(
                         text = label,
                         color = MaterialTheme.colorScheme.primary,
-                        fontSize = 15.sp
+                        fontSize = 15.sp,
+                        lineHeight = 21.sp,
                     )
                 }
             }
@@ -555,15 +642,17 @@ private fun ScheduledDateNotice(
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
-            text = "Registering for",
+            text = stringResource(R.string.registering_for),
             color = MaterialTheme.colorScheme.secondary,
-            fontSize = 12.sp
+            fontSize = 12.sp,
+            lineHeight = 17.sp,
         )
 
         Text(
             text = dateText,
             color = MaterialTheme.colorScheme.primary,
             fontSize = 16.sp,
+            lineHeight = 22.sp,
             fontWeight = FontWeight.Bold
         )
     }
@@ -575,6 +664,7 @@ private fun FieldLabel(text: String) {
         text = text,
         color = MaterialTheme.colorScheme.primary,
         fontSize = 14.sp,
+        lineHeight = 20.sp,
         fontWeight = FontWeight.Bold
     )
 }
@@ -673,64 +763,69 @@ private fun BookingConfirmationCard(
         ) {
             Icon(
                 imageVector = Icons.Default.CheckCircle,
-                contentDescription = "Registration submitted",
+                contentDescription = stringResource(R.string.registration_submitted),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(56.dp)
             )
 
             Text(
                 text = when {
-                    alreadyRegistered -> "Already Registered"
-                    booking.status == BookingStatus.CONFIRMED -> "Registration Confirmed"
-                    else -> "Place Held"
+                    alreadyRegistered -> stringResource(R.string.already_registered)
+                    booking.status == BookingStatus.CONFIRMED -> stringResource(R.string.registration_confirmed)
+                    else -> stringResource(R.string.place_held)
                 },
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 22.sp,
+                lineHeight = 31.sp,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
                 text = when {
                     alreadyRegistered ->
-                        "You have already registered for this slot. Come back after " +
-                            "this session to book the next one."
+                        stringResource(R.string.already_registered_detail)
 
                     booking.status == BookingStatus.CONFIRMED ->
-                        "Payment received. Your place is confirmed."
+                        stringResource(R.string.payment_received_detail)
 
                     else ->
-                        "Your place is held. It is confirmed once payment goes through."
+                        stringResource(R.string.place_held_detail)
                 },
                 color = MaterialTheme.colorScheme.secondary,
-                fontSize = 14.sp
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
             )
 
             if (paymentError.isNotEmpty()) {
                 Text(
                     text = paymentError,
                     color = MaterialTheme.colorScheme.error,
-                    fontSize = 13.sp
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
                 )
             }
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            ConfirmationRow(label = "Program", value = booking.programName)
+            ConfirmationRow(label = stringResource(R.string.program), value = booking.programName)
 
             if (booking.eventDate.isNotEmpty()) {
-                ConfirmationRow(label = "Event Date", value = booking.eventDate)
+                ConfirmationRow(label = stringResource(R.string.event_date), value = booking.eventDate)
             }
 
             if (booking.selectedTimeSlot.isNotEmpty()) {
-                ConfirmationRow(label = "Slot", value = booking.selectedTimeSlot)
+                ConfirmationRow(label = stringResource(R.string.slot), value = booking.selectedTimeSlot)
             }
 
-            ConfirmationRow(label = "Name", value = booking.fullName)
-            ConfirmationRow(label = "WhatsApp", value = booking.phoneNumber)
-            ConfirmationRow(label = "Payment Date", value = booking.paymentDate)
-            ConfirmationRow(label = "Total Paid", value = "₹${booking.totalAmount}")
+            ConfirmationRow(label = stringResource(R.string.name), value = booking.fullName)
+            ConfirmationRow(label = stringResource(R.string.whatsapp), value = booking.phoneNumber)
+            ConfirmationRow(label = stringResource(R.string.payment_date_caps), value = booking.paymentDate)
             ConfirmationRow(
-                label = "Status",
+                label = stringResource(R.string.total_paid_caps),
+                value = stringResource(R.string.rupees, booking.totalAmount)
+            )
+            ConfirmationRow(
+                label = stringResource(R.string.status),
                 value = booking.status.replaceFirstChar { it.uppercase() }
             )
 
@@ -750,8 +845,9 @@ private fun BookingConfirmationCard(
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Text(
-                        text = "Pay Now",
+                        text = stringResource(R.string.pay_now),
                         fontSize = 16.sp,
+                        lineHeight = 22.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -767,8 +863,9 @@ private fun BookingConfirmationCard(
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text(
-                    text = "Done",
+                    text = stringResource(R.string.done),
                     fontSize = 16.sp,
+                    lineHeight = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -788,13 +885,15 @@ private fun ConfirmationRow(
         Text(
             text = label,
             color = MaterialTheme.colorScheme.secondary,
-            fontSize = 14.sp
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
         )
 
         Text(
             text = value,
             color = MaterialTheme.colorScheme.primary,
             fontSize = 14.sp,
+            lineHeight = 20.sp,
             fontWeight = FontWeight.Medium
         )
     }
@@ -803,6 +902,7 @@ private fun ConfirmationRow(
 /**
  * Returns an error message, or null when the form is valid.
  */
+@StringRes
 private fun validateParticipation(
     fullName: String,
     whatsappNumber: String,
@@ -811,29 +911,29 @@ private fun validateParticipation(
     selectedSlotId: String,
     requiresSlot: Boolean,
     eventDateMillis: Long?
-): String? {
+): Int? {
     if (eventDateMillis == null) {
-        return "Please select the event date"
+        return R.string.error_select_event_date
     }
 
     if (isPastDate(eventDateMillis)) {
-        return "Please select a date that has not passed"
+        return R.string.error_date_passed
     }
 
     if (fullName.isBlank()) {
-        return "Please enter your full name"
+        return R.string.error_enter_name
     }
 
     if (whatsappNumber.filter { it.isDigit() }.length < 10) {
-        return "Please enter a valid WhatsApp number"
+        return R.string.error_valid_whatsapp
     }
 
     if (requiresGender && gender.isBlank()) {
-        return "Please select your gender"
+        return R.string.error_select_gender
     }
 
     if (requiresSlot && selectedSlotId.isBlank()) {
-        return "Please select a time slot"
+        return R.string.error_select_slot
     }
 
     return null
