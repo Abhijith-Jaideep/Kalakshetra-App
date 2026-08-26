@@ -62,10 +62,16 @@ function onOpen() {
     .addItem('Refresh bookings', 'syncFromFirestore')
     .addItem('Apply approvals', 'applyApprovals')
     .addSeparator()
+    // The one to run against a new project; the items below it are the same steps
+    // individually, for when only one thing needs redoing.
+    .addItem('Set up database', 'setUpDatabase')
+    .addSeparator()
     .addItem('Check events', 'checkEvents')
     .addItem('Seed events', 'seedEvents')
     .addItem('Seed gallery albums', 'seedGalleryAlbums')
     .addItem('Seed pricing', 'seedPricing')
+    .addItem('Write slot times', 'seedSlotTimes')
+    .addItem('Write Malayalam wording', 'seedMalayalam')
     .addToUi();
 }
 
@@ -90,9 +96,6 @@ function onOpen() {
  * dropdown and walk away. Both are also on the Kalakshetra menu for when an answer
  * is wanted immediately rather than within the hour.
  *
- * purgeExpiredOtps clears verification codes left by people who started signing up
- * and stopped. Expired codes cannot be used, so this is housekeeping rather than
- * security, and daily is often enough.
  */
 function installTriggers() {
   ScriptApp.getProjectTriggers().forEach(function (trigger) {
@@ -105,7 +108,6 @@ function installTriggers() {
   ScriptApp.newTrigger('syncFromFirestore').timeBased().everyHours(1).create();
   ScriptApp.newTrigger('applyApprovals').timeBased().everyHours(1).create();
 
-  ScriptApp.newTrigger('purgeExpiredOtps').timeBased().everyDays(1).atHour(3).create();
 }
 
 /**
@@ -354,6 +356,13 @@ function onRejected(booking) {
  *
  * Writing the type tags explicitly is the whole point. Keep in step with
  * data/source/EventDataSource.kt and firestore/events.seed.json.
+ *
+ * Malayalam: five optional string fields translate an event for the language switch:
+ * titleMl, descriptionMl, dayMl, timeMl and locationMl. They live in malayalamText()
+ * and are written by seedMalayalam(), not from here, because this function only
+ * creates documents that do not yet exist and the wording has to be able to change on
+ * events that are already live. Leaving one out is fine: the app shows the English
+ * field instead, so a partly translated event still reads properly.
  */
 function eventSeed() {
   return {
@@ -373,8 +382,22 @@ function eventSeed() {
       sortOrder: int(1),
       imageUrl: str(''),
       slots: map({
-        slot1: map({ label: str('10:00 AM - 1:00 PM'), limit: int(15) }),
-        slot2: map({ label: str('2:00 PM - 5:00 PM'), limit: int(20) })
+        // startMinuteOfDay and endMinuteOfDay are the label's times in minutes
+        // past midnight. The end is what lets the app stop offering today once the
+        // sittings are over; the start is when the live reminder is sent.
+        // 10:00 is 600, 13:00 is 780, 14:00 is 840, 17:00 is 1020.
+        slot1: map({
+          label: str('10:00 AM - 1:00 PM'),
+          limit: int(15),
+          startMinuteOfDay: int(600),
+          endMinuteOfDay: int(780)
+        }),
+        slot2: map({
+          label: str('2:00 PM - 5:00 PM'),
+          limit: int(20),
+          startMinuteOfDay: int(840),
+          endMinuteOfDay: int(1020)
+        })
       })
     },
 
@@ -396,6 +419,8 @@ function eventSeed() {
       slots: map({
         slot1: map({
           label: str('2:00 PM - 5:00 PM'),
+          startMinuteOfDay: int(840),
+          endMinuteOfDay: int(1020),
           limit: int(10),
           maleLimit: int(6),
           femaleLimit: int(4)
@@ -419,7 +444,12 @@ function eventSeed() {
       sortOrder: int(3),
       imageUrl: str(''),
       slots: map({
-        slot1: map({ label: str('2:00 PM - 5:00 PM'), limit: int(10) })
+        slot1: map({
+          label: str('2:00 PM - 5:00 PM'),
+          limit: int(10),
+          startMinuteOfDay: int(840),
+          endMinuteOfDay: int(1020)
+        })
       })
     },
 
@@ -459,6 +489,10 @@ function eventSeed() {
  * Adding an album later is two steps: create the Drive subfolder, add a line here and
  * re-run seedGalleryAlbums. Adding photos to an existing album is just dropping files
  * into its folder, with nothing to change here at all.
+ *
+ * Malayalam: titleMl and descriptionMl are optional string fields on an album. They
+ * live in malayalamText() and are written by seedMalayalam(). An empty one falls back
+ * to the English.
  */
 function gallerySeed() {
   return {
@@ -541,6 +575,343 @@ function seedGalleryAlbums() {
   const message = 'Wrote ' + written.length + ' albums: ' + written.join(', ');
   Logger.log(message);
   return message;
+}
+
+/**
+ * The slot times, for documents that already exist.
+ *
+ * seedEvents only creates events it cannot find, which is right for structure but
+ * useless for adding a field to events that are already live. This writes just the
+ * slot times, leaving prices, limits and everything else alone.
+ *
+ * startMinuteOfDay decides when the live reminder is sent; endMinuteOfDay decides
+ * when the app stops offering today. Both are minutes past midnight: 10:00 is 600,
+ * 14:00 is 840, 17:00 is 1020.
+ *
+ * Safe to run more than once.
+ */
+function slotTimes() {
+  return {
+    'aarkum-paadam': {
+      slot1: { startMinuteOfDay: 600, endMinuteOfDay: 780 },
+      slot2: { startMinuteOfDay: 840, endMinuteOfDay: 1020 }
+    },
+    ganamela: {
+      slot1: { startMinuteOfDay: 840, endMinuteOfDay: 1020 }
+    },
+    'special-event': {
+      slot1: { startMinuteOfDay: 840, endMinuteOfDay: 1020 }
+    }
+  };
+}
+
+function seedSlotTimes() {
+  const wanted = slotTimes();
+  const written = [];
+  const missing = [];
+
+  Object.keys(wanted).forEach(function (eventId) {
+    const path = 'events/' + eventId;
+    let doc;
+
+    try {
+      doc = getDocument(path);
+    } catch (error) {
+      missing.push(eventId);
+      return;
+    }
+
+    const fields = (doc && doc.fields) || {};
+    const slots = (fields.slots && fields.slots.mapValue &&
+                   fields.slots.mapValue.fields) || {};
+
+    // The whole slots map has to be written back: Firestore's update mask replaces a
+    // map field wholesale rather than merging into it, so reading the existing slots
+    // first is what stops this wiping the limits and labels beside the times.
+    Object.keys(wanted[eventId]).forEach(function (slotId) {
+      const existing = (slots[slotId] && slots[slotId].mapValue &&
+                        slots[slotId].mapValue.fields) || {};
+
+      existing.startMinuteOfDay = int(wanted[eventId][slotId].startMinuteOfDay);
+      existing.endMinuteOfDay = int(wanted[eventId][slotId].endMinuteOfDay);
+
+      slots[slotId] = { mapValue: { fields: existing } };
+    });
+
+    patchDocument(path, { slots: { mapValue: { fields: slots } } });
+    written.push(eventId);
+  });
+
+  const message = 'Slot times written for ' + written.length + ' events' +
+    (written.length ? ': ' + written.join(', ') : '') +
+    (missing.length ? '. Not found, skipped: ' + missing.join(', ') : '');
+
+  Logger.log(message);
+  return message;
+}
+
+// ---------------------------------------------------------------- malayalam
+
+/**
+ * The Malayalam wording for the events and albums.
+ *
+ * These cannot live in the app's strings.xml: they are content, typed here rather
+ * than shipped, and the app reads them straight from Firestore. Leaving a line out,
+ * or setting it to '', means "not translated" and the app shows the English instead.
+ *
+ * Only the fields a visitor reads are here. The English fields stay exactly as they
+ * are, because those are what gets written onto a booking and onto the sheet, and
+ * they should read the same whichever language the member happened to be using.
+ *
+ * Programme names are transliterated rather than translated, because they are
+ * Malayalam phrases that were only ever written in English: Aarkum Paadam is
+ * "ആർക്കും പാടാം", Kelkkatha Shabdam is "കേൾക്കാത്ത ശബ്ദം".
+ */
+function malayalamText() {
+  return {
+    events: {
+      'aarkum-paadam': {
+        titleMl: 'ആർക്കും പാടാം',
+        descriptionMl: 'ആർക്കും പങ്കെടുക്കാവുന്ന തത്സമയ സംഗീത പരിപാടി, YouTube-ൽ ലൈവ് സ്ട്രീം ചെയ്യുന്നു.',
+        dayMl: 'എല്ലാ ഞായറാഴ്ചയും',
+        timeMl: 'രാവിലെ 10:00 - ഉച്ചയ്ക്ക് 1:00, ഉച്ചയ്ക്ക് 2:00 - വൈകിട്ട് 5:00',
+        locationMl: 'മെയിൻ സ്റ്റേജ്'
+      },
+      ganamela: {
+        titleMl: 'ഗാനമേള',
+        descriptionMl: 'പരിമിതമായ എണ്ണം കലാകാരന്മാരുമായി എല്ലാ മാസവും നടക്കുന്ന സംഗീത സന്ധ്യ.',
+        dayMl: 'എല്ലാ മാസവും രണ്ടാമത്തെ ശനിയാഴ്ച',
+        timeMl: 'ഉച്ചയ്ക്ക് 2:00 - വൈകിട്ട് 5:00',
+        locationMl: 'മെയിൻ സ്റ്റേജ്'
+      },
+      'special-event': {
+        titleMl: 'പ്രത്യേക പരിപാടി',
+        descriptionMl: 'പരിമിതമായ പങ്കാളിത്തത്തോടെ ഇടയ്ക്കിടെ നടക്കുന്ന പ്രത്യേക പരിപാടികൾ.',
+        dayMl: 'എല്ലാ മാസവും അറിയിക്കും',
+        timeMl: 'ഉച്ചയ്ക്ക് 2:00 - വൈകിട്ട് 5:00',
+        locationMl: 'മെയിൻ സ്റ്റേജ്'
+      },
+      'kelkkatha-shabdam': {
+        titleMl: 'കേൾക്കാത്ത ശബ്ദം',
+        descriptionMl: 'സംപ്രേഷണത്തിനായി റെക്കോർഡ് ചെയ്യുന്ന ഒരു മണിക്കൂർ അഭിമുഖ പരിപാടി.',
+        dayMl: 'മുൻകൂട്ടി സമയം നിശ്ചയിച്ച്',
+        timeMl: 'ഒരു മണിക്കൂർ',
+        locationMl: 'സ്റ്റുഡിയോ'
+      }
+    },
+
+    albums: {
+      inauguration: {
+        titleMl: 'ഉദ്ഘാടനം',
+        descriptionMl: 'ഉദ്ഘാടന ദിനത്തിലെ ചിത്രങ്ങൾ'
+      },
+      aarkum_paadam: {
+        titleMl: 'ആർക്കും പാടാം',
+        descriptionMl: 'ഞായറാഴ്ചത്തെ തത്സമയ സംഗീത പരിപാടി'
+      },
+      ganamela: {
+        titleMl: 'ഗാനമേള',
+        descriptionMl: 'എല്ലാ മാസവുമുള്ള സംഗീത സന്ധ്യ'
+      },
+      karaoke_classes: {
+        titleMl: 'കരോക്കെ ക്ലാസുകൾ',
+        descriptionMl: 'ശബ്ദ പരിശീലന ക്ലാസുകൾ'
+      }
+    }
+  };
+}
+
+/**
+ * Writes the Malayalam wording onto the events and albums that already exist.
+ *
+ * Separate from seedEvents and seedGalleryAlbums on purpose. Those create documents
+ * and leave existing ones alone, which is right for structure; this one only ever
+ * adds the *Ml fields, so it is safe to run against live data and safe to run twice.
+ * The English fields, the prices, the slot limits and the seat counts are untouched:
+ * patchDocument sends an update mask naming only the fields below.
+ *
+ * A document that does not exist is skipped rather than created, so a typo in an id
+ * here cannot quietly add a half-built event that the security rules would then
+ * reject bookings against.
+ */
+function seedMalayalam() {
+  const text = malayalamText();
+  const written = [];
+  const missing = [];
+
+  [
+    { collection: 'events', entries: text.events },
+    { collection: 'galleryAlbums', entries: text.albums }
+  ].forEach(function (group) {
+    Object.keys(group.entries).forEach(function (id) {
+      const path = group.collection + '/' + id;
+
+      try {
+        getDocument(path);
+      } catch (error) {
+        missing.push(path);
+        return;
+      }
+
+      const fields = {};
+      const source = group.entries[id];
+
+      Object.keys(source).forEach(function (name) {
+        // An empty string would overwrite a good translation with a blank, and the
+        // app treats blank as "fall back to English" anyway, so skip it entirely.
+        if (source[name]) {
+          fields[name] = str(source[name]);
+        }
+      });
+
+      if (!Object.keys(fields).length) {
+        return;
+      }
+
+      patchDocument(path, fields);
+      written.push(path);
+    });
+  });
+
+  const message = 'Translated ' + written.length + ' documents' +
+    (written.length ? ': ' + written.join(', ') : '') +
+    (missing.length ? '. Not found, skipped: ' + missing.join(', ') : '');
+
+  Logger.log(message);
+  return message;
+}
+
+// ---------------------------------------------------------------- first run
+
+/**
+ * The Script Properties the backend reads, and what breaks without each one.
+ *
+ * Nothing here stops the database being seeded -- seeding talks to Firestore over
+ * REST and needs none of them -- so a missing property is reported at the end rather
+ * than thrown at the start. Setting them is Settings > Script Properties in the Apps
+ * Script editor.
+ */
+function requiredProperties() {
+  return [
+    {
+      name: 'SPREADSHEET_ID',
+      severity: 'blocker',
+      detail: 'the id from the sheet URL. Studio booking approvals cannot sync ' +
+        'without it, because this project is standalone and has no sheet of its own.'
+    },
+    {
+      name: 'RAZORPAY_KEY_ID',
+      severity: 'blocker',
+      detail: 'from the Razorpay dashboard. No payment can be started without it.'
+    },
+    {
+      name: 'RAZORPAY_KEY_SECRET',
+      severity: 'blocker',
+      detail: 'from the Razorpay dashboard. Payments cannot be verified without it, ' +
+        'so money could arrive with no confirmed booking.'
+    },
+    {
+      name: 'OTP_PEPPER',
+      severity: 'warning',
+      detail: 'any long random string. Signup codes still work without it, but they ' +
+        'fall back to a value published in the source, so set it before launch.'
+    },
+    {
+      name: 'MAIL_FROM',
+      severity: 'warning',
+      detail: 'the Kalakshetra address, already verified as a "Send mail as" alias. ' +
+        'Without it, codes are sent from whichever account authorised the project.'
+    }
+  ];
+}
+
+/**
+ * Puts a fresh Firestore into the state the app expects. Safe to re-run.
+ *
+ * This is the one thing to run against a new project, and it is worth having as a
+ * single function because the order matters and is not obvious:
+ *
+ *   1. pricing, because the security rules read pricing/hall and pricing/karaoke to
+ *      check what a booking claims to cost. Until those exist every paid booking is
+ *      denied, which shows up in the app as a permissions error rather than as
+ *      anything to do with money.
+ *   2. events and gallery albums, which create the documents.
+ *   3. the Malayalam wording, which only ever patches documents that already exist,
+ *      so it has to come after the two steps that create them.
+ *   4. checkEvents, which re-reads what was written and reports the type mistakes
+ *      that are invisible in the console -- a price stored as text still looks like
+ *      a price, and still denies every booking.
+ *
+ * Each step is caught separately: one failure is reported and the rest still run,
+ * because a half-seeded database is easier to finish than to diagnose.
+ */
+function setUpDatabase() {
+  const lines = [];
+  const failures = [];
+
+  [
+    { label: 'Pricing', run: seedPricing },
+    { label: 'Events', run: seedEvents },
+    { label: 'Gallery albums', run: seedGalleryAlbums },
+    { label: 'Slot times', run: seedSlotTimes },
+    { label: 'Malayalam wording', run: seedMalayalam }
+  ].forEach(function (step) {
+    try {
+      lines.push(step.label + ': ' + step.run());
+    } catch (error) {
+      failures.push(step.label);
+      lines.push(step.label + ': FAILED - ' + error.message);
+    }
+  });
+
+  try {
+    lines.push('Check: ' + checkEvents());
+  } catch (error) {
+    failures.push('Check');
+    lines.push('Check: FAILED - ' + error.message);
+  }
+
+  const properties = PropertiesService.getScriptProperties();
+  const missing = requiredProperties().filter(function (property) {
+    return !properties.getProperty(property.name);
+  });
+
+  if (missing.length) {
+    lines.push('');
+    lines.push('Script Properties still to set:');
+
+    missing.forEach(function (property) {
+      lines.push(
+        '  ' + property.name +
+        (property.severity === 'blocker' ? ' (required) - ' : ' (recommended) - ') +
+        property.detail
+      );
+    });
+  }
+
+  lines.push('');
+  lines.push(
+    failures.length
+      ? 'Finished with problems in: ' + failures.join(', ')
+      : 'All steps completed.'
+  );
+
+  // The security rules are the other half of this and cannot be written from here:
+  // they are deployed from firestore.rules in the Firebase console, and seeded data
+  // alone will not make a booking succeed if the published rules are out of date.
+  lines.push('Remember firestore.rules is published separately, from the Firebase console.');
+
+  const report = lines.join('\n');
+  Logger.log(report);
+
+  // Only when run from the spreadsheet menu; from the editor there is no UI.
+  try {
+    SpreadsheetApp.getUi().alert(report);
+  } catch (error) {
+    // Running headless, the log is the output.
+  }
+
+  return report;
 }
 
 /**

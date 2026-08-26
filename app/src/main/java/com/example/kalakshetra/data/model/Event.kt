@@ -22,6 +22,23 @@ data class Event(
     val day: String = "",
     val time: String = "",
     val location: String = "",
+
+    /*
+     * Malayalam versions of the five fields above, for the language switch.
+     *
+     * These cannot be string resources: they are typed by the owner, not shipped with
+     * the app. Any of them may be left empty, which means "not translated yet" -- the
+     * English is shown instead, so a half-filled event still reads properly. Filling
+     * one in takes effect immediately; nothing needs rebuilding.
+     *
+     * Only the display fields are duplicated. What gets written onto a booking stays
+     * English, so the owner's sheet reads the same whatever language the member used.
+     */
+    val titleMl: String = "",
+    val descriptionMl: String = "",
+    val dayMl: String = "",
+    val timeMl: String = "",
+    val locationMl: String = "",
     /** Badge text shown on the event card, e.g. "Weekly", "Monthly", "Live Stream". */
     val category: String = "",
     /** Shows the LIVE badge and marks this as the next live event on the home page. */
@@ -56,6 +73,24 @@ data class Event(
 
     val totalSeats: Int
         get() = slots.values.sumOf { it.limit }
+
+    /**
+     * When the last sitting of the day finishes, in minutes past midnight, or 0 when
+     * no slot says.
+     *
+     * Once this has passed the day is over and the event's next date is the following
+     * occurrence, not the one that has just finished.
+     */
+    val lastSlotEndMinuteOfDay: Int
+        get() = slots.values.filter { it.hasEndTime }.maxOfOrNull { it.endMinuteOfDay } ?: 0
+
+    /**
+     * When the day's first sitting begins, in minutes past midnight, or 0 when no slot
+     * says. The earliest, not the latest: an event with a morning and an afternoon
+     * sitting starts in the morning.
+     */
+    val firstSlotStartMinuteOfDay: Int
+        get() = slots.values.filter { it.hasStartTime }.minOfOrNull { it.startMinuteOfDay } ?: 0
 
     val requiresGender: Boolean
         get() = slots.values.any { it.hasGenderSplit }

@@ -15,6 +15,13 @@ data class GalleryAlbum(
     val id: String = "",
     val title: String = "",
     val description: String = "",
+    /**
+     * Malayalam versions of the two fields above, for the language switch. Album names
+     * are typed by the owner, so they cannot be string resources. Empty means "not
+     * translated yet" and falls back to the English rather than showing a blank card.
+     */
+    val titleMl: String = "",
+    val descriptionMl: String = "",
     /** The part of the Drive folder URL after /folders/. */
     val driveFolderId: String = "",
     /** Lower values appear first. */
