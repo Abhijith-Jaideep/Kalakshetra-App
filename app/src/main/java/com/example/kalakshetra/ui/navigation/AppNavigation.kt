@@ -8,6 +8,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -23,7 +24,9 @@ import com.example.kalakshetra.ui.screens.StudioBookingScreen
 fun AppNavigation(
     onLogout: () -> Unit,
     isDarkTheme: Boolean = false,
-    onToggleTheme: (() -> Unit)? = null
+    onToggleTheme: (() -> Unit)? = null,
+    isMalayalam: Boolean = false,
+    onToggleLanguage: (() -> Unit)? = null
 ) {
     val navController = rememberNavController()
 
@@ -34,6 +37,8 @@ fun AppNavigation(
             KalakshetraTopBar(
                 isDarkTheme = isDarkTheme,
                 onToggleTheme = onToggleTheme,
+                isMalayalam = isMalayalam,
+                onToggleLanguage = onToggleLanguage,
                 onProfileClick = {
                     navController.navigate(Screen.Profile.route) {
                         launchSingleTop = true
@@ -74,6 +79,9 @@ fun AppNavigation(
         NavHost(
             navController = navController,
             startDestination = Screen.Home.route,
+            // This is what reserves room for the top bar and the bottom nav, so no
+            // screen should pad for them again. Several used to add 120dp of their own
+            // and ended up stopping well short of the bar.
             modifier = Modifier.padding(innerPadding),
             enterTransition = {
                 slideIntoContainer(slideDirection(), animationSpec = tween(SLIDE_MILLIS))
@@ -89,7 +97,25 @@ fun AppNavigation(
             }
         ) {
             composable(Screen.Home.route) {
-                HomePage()
+                // The badges are shortcuts into the tabs they describe, so they move
+                // between tabs exactly as the bottom bar does rather than stacking a
+                // second copy of a tab on top of Home.
+                fun openTab(route: String) {
+                    navController.navigate(route) {
+                        popUpTo(navController.graph.findStartDestination().id) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+
+                HomePage(
+                    onEventsClick = { openTab(Screen.Events.route) },
+                    onGalleryClick = { openTab(Screen.Gallery.route) },
+                    onCommunityClick = { openTab(Screen.Contact.route) },
+                    onStudioClick = { openTab(Screen.Booking.route) }
+                )
             }
 
             composable(Screen.Events.route) {
