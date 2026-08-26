@@ -56,10 +56,6 @@ function doPost(e) {
         return jsonReply(debugScopes());
       case 'verifyPayment':
         return jsonReply(verifyPayment(body));
-      case 'sendOtp':
-        return jsonReply(sendOtp(body));
-      case 'verifyOtp':
-        return jsonReply(verifyOtp(body));
       case 'deleteAccount':
         return jsonReply(deleteAccount(body));
       default:
@@ -404,10 +400,21 @@ function debugScopes() {
   );
 
   const info = JSON.parse(response.getContentText());
+  const granted = String(info.scope || '');
 
-  return {
+  const result = {
     success: true,
-    scopes: String(info.scope || '').split(' '),
-    hasDatastore: String(info.scope || '').indexOf('datastore') !== -1
+    scopes: granted.split(' '),
+    hasDatastore: granted.indexOf('datastore') !== -1
   };
+
+  // Logged as well as returned, so this is worth running straight from the editor:
+  // the return value of a function run by hand goes nowhere visible.
+  Logger.log(
+    'Identity Toolkit granted: ' + result.hasIdentityToolkit +
+    '\nDatastore granted: ' + result.hasDatastore +
+    '\n\nAll granted scopes:\n  ' + result.scopes.join('\n  ')
+  );
+
+  return result;
 }

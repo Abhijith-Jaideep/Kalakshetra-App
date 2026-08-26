@@ -30,7 +30,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,22 +48,15 @@ import com.example.kalakshetra.data.model.EmailAddress
 import com.example.kalakshetra.data.model.Gender
 import com.example.kalakshetra.data.model.PhoneNumber
 import com.example.kalakshetra.data.repository.AuthRepository
-import com.example.kalakshetra.data.repository.OtpRepository
-import com.example.kalakshetra.ui.components.VerifyEmailCard
-import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun AuthScreen(
     onAuthSuccess: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val authRepository = remember { AuthRepository() }
-    val otpRepository = remember { OtpRepository() }
-    val scope = rememberCoroutineScope()
-
-    // Set once an account exists but has not yet had its code typed back. While it is
-    // set the screen shows the code entry instead of the form.
-    var pendingUserId by remember { mutableStateOf<String?>(null) }
 
     var isSignupMode by remember { mutableStateOf(false) }
 
@@ -115,34 +107,22 @@ fun AuthScreen(
             text = stringResource(R.string.app_title),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 38.sp,
+            lineHeight = 53.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center
         )
 
         Text(
-            text = "Events Hub",
+            text = stringResource(R.string.events_hub),
             color = MaterialTheme.colorScheme.secondary,
             fontSize = 20.sp,
+            lineHeight = 28.sp,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center
         )
 
         Spacer(modifier = Modifier.height(36.dp))
-
-        val awaitingCode = pendingUserId
-
-        if (awaitingCode != null) {
-            VerifyEmailCard(
-                userId = awaitingCode,
-                email = EmailAddress.normalise(email),
-                // Signing up sends one as part of creating the account.
-                codeAlreadySent = true,
-                onVerified = onAuthSuccess
-            )
-
-            return@Column
-        }
 
         Card(
             modifier = Modifier
@@ -165,20 +145,26 @@ fun AuthScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
-                    text = if (isSignupMode) "Create Account" else "Login",
+                    text = if (isSignupMode) {
+                        stringResource(R.string.create_account)
+                    } else {
+                        stringResource(R.string.login)
+                    },
                     color = MaterialTheme.colorScheme.primary,
                     fontSize = 26.sp,
+                    lineHeight = 36.sp,
                     fontWeight = FontWeight.Bold
                 )
 
                 Text(
                     text = if (isSignupMode) {
-                        "Sign up to book programs and manage your requests."
+                        stringResource(R.string.signup_subtitle)
                     } else {
-                        "Login to continue booking Kalakshetra programs."
+                        stringResource(R.string.login_subtitle)
                     },
                     color = MaterialTheme.colorScheme.secondary,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -190,7 +176,7 @@ fun AuthScreen(
                             fullName = it
                             errorMessage = ""
                         },
-                        label = "Full Name"
+                        label = stringResource(R.string.full_name)
                     )
 
                     AuthTextField(
@@ -199,7 +185,7 @@ fun AuthScreen(
                             phoneNumber = it
                             errorMessage = ""
                         },
-                        label = "Phone Number",
+                        label = stringResource(R.string.phone_number_label),
                         keyboardType = KeyboardType.Phone
                     )
 
@@ -219,7 +205,7 @@ fun AuthScreen(
                         email = it
                         errorMessage = ""
                     },
-                    label = "Email",
+                    label = stringResource(R.string.email),
                     keyboardType = KeyboardType.Email
                 )
 
@@ -229,7 +215,7 @@ fun AuthScreen(
                         password = it
                         errorMessage = ""
                     },
-                    label = "Password",
+                    label = stringResource(R.string.password),
                     isPassword = true
                 )
 
@@ -240,14 +226,15 @@ fun AuthScreen(
                             confirmPassword = it
                             errorMessage = ""
                         },
-                        label = "Confirm Password",
+                        label = stringResource(R.string.confirm_password),
                         isPassword = true
                     )
                 } else {
                     Text(
-                        text = "Forgot password?",
+                        text = stringResource(R.string.forgot_password),
                         color = MaterialTheme.colorScheme.primary,
                         fontSize = 13.sp,
+                        lineHeight = 18.sp,
                         textAlign = TextAlign.End,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -260,7 +247,7 @@ fun AuthScreen(
                                 val problem = EmailAddress.errorFor(email)
 
                                 if (problem != null) {
-                                    errorMessage = problem
+                                    errorMessage = context.getString(problem)
                                     return@clickable
                                 }
 
@@ -270,8 +257,8 @@ fun AuthScreen(
                                     email = EmailAddress.normalise(email),
                                     onSuccess = {
                                         isLoading = false
-                                        infoMessage = "If that email has an account, " +
-                                            "a reset link is on its way."
+                                        infoMessage =
+                                            context.getString(R.string.reset_link_sent)
                                     },
                                     onError = {
                                         isLoading = false
@@ -286,7 +273,8 @@ fun AuthScreen(
                     Text(
                         text = infoMessage,
                         color = MaterialTheme.colorScheme.primary,
-                        fontSize = 13.sp
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
                     )
                 }
 
@@ -294,7 +282,8 @@ fun AuthScreen(
                     Text(
                         text = errorMessage,
                         color = MaterialTheme.colorScheme.error,
-                        fontSize = 13.sp
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
                     )
                 }
 
@@ -309,7 +298,7 @@ fun AuthScreen(
                                 email.isBlank() ||
                                 password.isBlank()
                             ) {
-                                errorMessage = "Please fill all fields"
+                                errorMessage = context.getString(R.string.error_fill_all_fields)
                                 return@Button
                             }
 
@@ -317,33 +306,33 @@ fun AuthScreen(
                             // address means the verification code goes nowhere, and a
                             // wrong number means nobody can be reached about a booking.
                             EmailAddress.errorFor(email)?.let {
-                                errorMessage = it
+                                errorMessage = context.getString(it)
                                 return@Button
                             }
 
                             PhoneNumber.errorFor(phoneNumber)?.let {
-                                errorMessage = it
+                                errorMessage = context.getString(it)
                                 return@Button
                             }
 
                             if (gender.isBlank()) {
-                                errorMessage = "Please select your gender"
+                                errorMessage = context.getString(R.string.error_select_gender)
                                 return@Button
                             }
 
                             if (password != confirmPassword) {
-                                errorMessage = "The passwords do not match"
+                                errorMessage = context.getString(R.string.error_passwords_differ)
                                 return@Button
                             }
                         } else {
                             if (email.isBlank() || password.isBlank()) {
-                                errorMessage = "Please enter email and password"
+                                errorMessage = context.getString(R.string.error_enter_email_password)
                                 return@Button
                             }
                         }
 
                         if (password.length < 6) {
-                            errorMessage = "Password must be at least 6 characters"
+                            errorMessage = context.getString(R.string.error_password_short)
                             return@Button
                         }
 
@@ -358,22 +347,13 @@ fun AuthScreen(
                                 email = EmailAddress.normalise(email),
                                 password = password,
                                 gender = gender,
-                                onSuccess = { uid ->
-                                    // The account exists but is unverified, and the
-                                    // rules will refuse its bookings until a code has
-                                    // been typed back.
-                                    pendingUserId = uid
-
-                                    scope.launch {
-                                        try {
-                                            otpRepository.sendCode(uid)
-                                            isLoading = false
-                                        } catch (exception: Exception) {
-                                            isLoading = false
-                                            errorMessage = exception.message
-                                                ?: "Could not send the code"
-                                        }
-                                    }
+                                onSuccess = {
+                                    // Straight in. Signup no longer sends a code and
+                                    // nothing checks the address, so there is nothing
+                                    // to wait for between creating the account and
+                                    // using it.
+                                    isLoading = false
+                                    onAuthSuccess()
                                 },
                                 onError = {
                                     isLoading = false
@@ -405,23 +385,25 @@ fun AuthScreen(
                 ) {
                     Text(
                         text = when {
-                            isLoading -> "Please wait..."
-                            isSignupMode -> "Sign Up"
-                            else -> "Login"
+                            isLoading -> stringResource(R.string.please_wait)
+                            isSignupMode -> stringResource(R.string.sign_up)
+                            else -> stringResource(R.string.login)
                         },
                         fontSize = 16.sp,
+                        lineHeight = 22.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
 
                 Text(
                     text = if (isSignupMode) {
-                        "Already have an account? Login"
+                        stringResource(R.string.already_have_an_account)
                     } else {
-                        "New user? Create an account"
+                        stringResource(R.string.new_user_create_account)
                     },
                     color = MaterialTheme.colorScheme.primary,
                     fontSize = 14.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -459,16 +441,20 @@ private fun GenderPicker(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = "Gender",
+            text = stringResource(R.string.gender),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 14.sp,
+            lineHeight = 20.sp,
             fontWeight = FontWeight.Bold
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(Gender.MALE to "Male", Gender.FEMALE to "Female").forEach { (value, label) ->
+            listOf(
+                Gender.MALE to stringResource(R.string.male),
+                Gender.FEMALE to stringResource(R.string.female)
+            ).forEach { (value, label) ->
                 val selected = selectedGender == value
 
                 Row(
@@ -518,7 +504,8 @@ private fun GenderPicker(
                     Text(
                         text = label,
                         color = MaterialTheme.colorScheme.primary,
-                        fontSize = 15.sp
+                        fontSize = 15.sp,
+                        lineHeight = 21.sp,
                     )
                 }
             }

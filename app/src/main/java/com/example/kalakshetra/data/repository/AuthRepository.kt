@@ -3,7 +3,10 @@ package com.example.kalakshetra.data.repository
 import com.example.kalakshetra.data.model.User
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.firestore.FirebaseFirestore
+import com.example.kalakshetra.R
+import com.example.kalakshetra.data.model.AppStrings
 
 class AuthRepository {
 
@@ -16,7 +19,7 @@ class AuthRepository {
         email: String,
         password: String,
         gender: String,
-        /** Receives the new user's id, which the caller needs to send a code to. */
+        /** Receives the new user's id. */
         onSuccess: (String) -> Unit,
         onError: (String) -> Unit
     ) {
@@ -25,7 +28,7 @@ class AuthRepository {
                 val uid = result.user?.uid
 
                 if (uid == null) {
-                    onError("User ID not found")
+                    onError(AppStrings.get(R.string.error_save_profile_failed))
                     return@addOnSuccessListener
                 }
 
@@ -59,6 +62,39 @@ class AuthRepository {
             }
     }
 
+    /**
+     * Mails a password reset link, sent by Firebase itself.
+     *
+     * Sending this from our own backend instead was tried and abandoned: generating a
+     * link needs an admin scope, and an admin scope drags in a Cloud project link and
+     * an OAuth consent screen whose tokens expire every seven days. Deliverability is
+     * worth fixing in Firebase's SMTP settings rather than by moving the send.
+     *
+     * An address with no account is reported as success. The screen promises "if that
+     * email has an account, a reset link is on its way", and that is only true if an
+     * address without one looks identical -- otherwise this screen becomes a way to
+     * find out who has registered. It also avoids a plainly wrong message: the code
+     * for an unknown account maps to "Email or password is incorrect", which makes no
+     * sense on a screen with no password field.
+     */
+    fun sendPasswordReset(
+        email: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        auth.sendPasswordResetEmail(email.trim())
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { exception ->
+                if ((exception as? FirebaseAuthException)?.errorCode ==
+                    "ERROR_USER_NOT_FOUND"
+                ) {
+                    onSuccess()
+                } else {
+                    onError(exception.userMessage())
+                }
+            }
+    }
+
     fun login(
         email: String,
         password: String,
@@ -74,22 +110,6 @@ class AuthRepository {
             }
     }
 
-    /**
-     * Emails a password reset link.
-     *
-     * Firebase reports success whether or not an account exists, and this passes that
-     * through unchanged. Saying "no account with that email" would turn the login
-     * screen into a way of asking which of your customers have accounts.
-     */
-    fun sendPasswordReset(
-        email: String,
-        onSuccess: () -> Unit,
-        onError: (String) -> Unit
-    ) {
-        auth.sendPasswordResetEmail(email.trim())
-            .addOnSuccessListener { onSuccess() }
-            .addOnFailureListener { exception -> onError(exception.userMessage()) }
-    }
 
     /**
      * Proves the person at the phone is the account holder, by password.
@@ -108,7 +128,7 @@ class AuthRepository {
         val email = user?.email
 
         if (user == null || email.isNullOrBlank()) {
-            onError("You are not signed in.")
+            onError(AppStrings.get(R.string.error_not_signed_in))
             return
         }
 
@@ -148,7 +168,7 @@ class AuthRepository {
         val uid = auth.currentUser?.uid
 
         if (uid == null) {
-            onError("You must be logged in")
+            onError(AppStrings.get(R.string.error_must_be_logged_in))
             return
         }
 

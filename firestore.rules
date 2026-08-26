@@ -45,11 +45,7 @@ service cloud.firestore {
                     && incoming().karaokeBatchMember == false
                     && incoming().admissionFeePaid == false
                     && incoming().nextPaymentDueAt == 0
-                    && incoming().lastPaymentAt == 0
-                    // An account starts unverified. Only the backend, having seen the
-                    // right code typed back, ever sets this true; without the check a
-                    // new account could simply declare itself verified.
-                    && incoming().emailVerified == false;
+                    && incoming().lastPaymentAt == 0;
 
       // Users may edit their own contact details and nothing else. Membership and
       // payment fields are deliberately absent from this list: only an admin can
@@ -89,15 +85,6 @@ service cloud.firestore {
 
       allow read: if isOwner(userId);
       allow update, delete: if false;
-    }
-
-    // ------------------------------------------------------------ email otps
-
-    // Verification codes. Stored hashed, and still never readable or writable by any
-    // client: the app's part in this is to type a code back, not to hold one. The
-    // backend reaches these with Google credentials, which bypass these rules.
-    match /emailOtps/{userId} {
-      allow read, write: if false;
     }
 
     // --------------------------------------------------------------- events
@@ -263,17 +250,17 @@ service cloud.firestore {
                (incoming().bookingType == 'hall_rental' ? 'requested' : 'pending');
       }
 
-      // A booking is a commitment to turn up, and for events a seat taken away from
-      // somebody else. An address nobody answers makes that uncontactable, so the
-      // verification has to bite here rather than merely at signup.
-      function emailIsVerified() {
-        return get(/databases/$(database)/documents/users/$(request.auth.uid))
-                 .data.get('emailVerified', false) == true;
-      }
-
+      // Email verification was removed at the owner's request, so there is no
+      // emailIsVerified() check here any more. It has to come out: only the backend
+      // could ever set that flag, and it did so after a signup code was typed back.
+      // With no code being sent, the flag would stay false on every account and this
+      // rule would deny every booking ever made.
+      //
+      // What that costs, so it is not a surprise later: a booking can now be made
+      // with an address nobody reads or that does not exist. That takes a real seat
+      // away from someone, and leaves no way to reach the person if the event moves.
       allow create: if isSignedIn()
                     && incoming().userId == request.auth.uid
-                    && emailIsVerified()
                     // Never let the client mark its own booking approved or confirmed.
                     && openingStatusIsCorrect()
                     && amountsAddUp()

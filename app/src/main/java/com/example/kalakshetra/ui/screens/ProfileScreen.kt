@@ -55,7 +55,6 @@ import com.example.kalakshetra.data.repository.PaymentRepository
 import com.example.kalakshetra.ui.payment.startPaymentFor
 import com.example.kalakshetra.ui.components.ButtonLabel
 import com.example.kalakshetra.ui.components.LoadingRow
-import com.example.kalakshetra.ui.components.VerifyEmailCard
 import com.google.firebase.firestore.FirebaseFirestore
 import com.example.kalakshetra.data.repository.userMessage
 import kotlinx.coroutines.launch
@@ -67,16 +66,14 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.res.stringResource
+import com.example.kalakshetra.R
 
 data class ProfileUiState(
-    val fullName: String = "User",
+    /** Blank rather than "User": the screen substitutes a translated word. */
+    val fullName: String = "",
     val email: String = "",
-    val phoneNumber: String = "",
-    /**
-     * Defaults to true so the prompt does not flash on screen before the profile has
-     * loaded, and so accounts predating verification are not accused of anything.
-     */
-    val emailVerified: Boolean = true
+    val phoneNumber: String = ""
 )
 
 @Composable
@@ -84,6 +81,7 @@ fun ProfileScreen(
     onLogout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val authRepository = remember { AuthRepository() }
     val bookingRepository = remember { BookingRepository() }
     val paymentRepository = remember { PaymentRepository() }
@@ -106,7 +104,7 @@ fun ProfileScreen(
 
         if (uid == null) {
             isLoading = false
-            errorMessage = "User not found"
+            errorMessage = context.getString(R.string.error_user_not_found)
             return@LaunchedEffect
         }
 
@@ -115,10 +113,9 @@ fun ProfileScreen(
             .get()
             .addOnSuccessListener { document ->
                 profile = ProfileUiState(
-                    fullName = document.getString("fullName") ?: "User",
+                    fullName = document.getString("fullName").orEmpty(),
                     email = document.getString("email") ?: "",
-                    phoneNumber = document.getString("phoneNumber") ?: "",
-                    emailVerified = document.getBoolean("emailVerified") ?: false
+                    phoneNumber = document.getString("phoneNumber") ?: ""
                 )
                 isLoading = false
             }
@@ -145,19 +142,20 @@ fun ProfileScreen(
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(24.dp)
-            .padding(bottom = 120.dp),
+            .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            text = "Profile",
+            text = stringResource(R.string.profile),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 28.sp,
+            lineHeight = 39.sp,
             fontWeight = FontWeight.Bold
         )
 
         when {
             isLoading -> {
-                LoadingRow(text = "Loading profile...")
+                LoadingRow(text = stringResource(R.string.loading_profile))
             }
 
             errorMessage.isNotEmpty() -> {
@@ -169,26 +167,13 @@ fun ProfileScreen(
             }
 
             else -> {
-                ProfileHeaderCard(profile = profile)
-
-                // The way back for anyone who closed the app during signup. They are
-                // signed in but unverified, and the rules refuse their bookings, so
-                // without this there is no route to finishing and no explanation of
-                // why nothing works.
-                val uid = authRepository.getCurrentUserId()
-
-                if (!profile.emailVerified && uid != null && profile.email.isNotEmpty()) {
-                    VerifyEmailCard(
-                        userId = uid,
-                        email = profile.email,
-                        // Nothing has been sent by the time this is reached: whatever
-                        // was sent at signup will long since have expired.
-                        codeAlreadySent = false,
-                        onVerified = {
-                            profile = profile.copy(emailVerified = true)
+                ProfileHeaderCard(
+                    profile = profile.copy(
+                        fullName = profile.fullName.ifBlank {
+                            stringResource(R.string.member)
                         }
                     )
-                }
+                )
 
                 ProfileInfoCard(profile = profile)
 
@@ -276,7 +261,7 @@ fun ProfileHeaderCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.Person,
-                    contentDescription = "Profile",
+                    contentDescription = stringResource(R.string.profile),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(46.dp)
                 )
@@ -288,15 +273,17 @@ fun ProfileHeaderCard(
                 text = profile.fullName,
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 24.sp,
+                lineHeight = 34.sp,
                 fontWeight = FontWeight.Bold
             )
 
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = "Kalakshetra Member",
+                text = stringResource(R.string.kalakshetra_member),
                 color = MaterialTheme.colorScheme.secondary,
-                fontSize = 14.sp
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
             )
         }
     }
@@ -328,21 +315,22 @@ fun ProfileInfoCard(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                text = "Account Details",
+                text = stringResource(R.string.account_details),
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 22.sp,
+                lineHeight = 31.sp,
                 fontWeight = FontWeight.Bold
             )
 
             ProfileInfoRow(
                 icon = Icons.Default.Email,
-                label = "Email",
+                label = stringResource(R.string.email),
                 value = profile.email
             )
 
             ProfileInfoRow(
                 icon = Icons.Default.Phone,
-                label = "Phone",
+                label = stringResource(R.string.phone),
                 value = profile.phoneNumber
             )
         }
@@ -373,13 +361,15 @@ fun ProfileInfoRow(
                 Text(
                     text = label,
                     color = MaterialTheme.colorScheme.secondary,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
                 )
 
                 Text(
-                    text = value.ifBlank { "Not available" },
+                    text = value.ifBlank { stringResource(R.string.not_available) },
                     color = MaterialTheme.colorScheme.primary,
                     fontSize = 15.sp,
+                    lineHeight = 21.sp,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -427,14 +417,15 @@ fun BookingHistoryCard(
             )
 
             Text(
-                text = "My Bookings",
+                text = stringResource(R.string.my_bookings),
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 22.sp,
+                lineHeight = 31.sp,
                 fontWeight = FontWeight.Bold
             )
 
             when {
-                isLoading -> LoadingRow(text = "Loading your bookings...")
+                isLoading -> LoadingRow(text = stringResource(R.string.loading_your_bookings))
 
                 errorMessage.isNotEmpty() -> Text(
                     text = errorMessage,
@@ -443,7 +434,7 @@ fun BookingHistoryCard(
                 )
 
                 bookings.isEmpty() -> Text(
-                    text = "You have not registered for anything yet.",
+                    text = stringResource(R.string.nothing_registered_yet),
                     color = MaterialTheme.colorScheme.secondary,
                     fontSize = 14.sp
                 )
@@ -473,9 +464,9 @@ private fun BookingHistoryRow(
         booking.bookingType == BookingType.KARAOKE_MONTHLY
 
     val title = when (booking.bookingType) {
-        BookingType.HALL_RENTAL -> "Studio Booking"
-        BookingType.KARAOKE_MEMBERSHIP -> "Karaoke Membership"
-        BookingType.KARAOKE_MONTHLY -> "Karaoke Monthly Fee"
+        BookingType.HALL_RENTAL -> stringResource(R.string.studio_booking)
+        BookingType.KARAOKE_MEMBERSHIP -> stringResource(R.string.karaoke_membership)
+        BookingType.KARAOKE_MONTHLY -> stringResource(R.string.karaoke_monthly_fee)
         else -> booking.programName
     }
 
@@ -498,6 +489,7 @@ private fun BookingHistoryRow(
                 text = title,
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 17.sp,
+                lineHeight = 24.sp,
                 fontWeight = FontWeight.Bold
             )
 
@@ -506,52 +498,65 @@ private fun BookingHistoryRow(
 
         if (isKaraokePayment) {
             if (booking.programName.isNotEmpty()) {
-                DetailLine(label = "Batch", value = booking.programName)
+                DetailLine(label = stringResource(R.string.batch), value = booking.programName)
             }
 
             if (booking.includesAdmissionFee) {
-                DetailLine(label = "Includes", value = "One-time admission fee")
+                DetailLine(
+                    label = stringResource(R.string.includes),
+                    value = stringResource(R.string.one_time_admission_fee)
+                )
             }
         } else if (isHallBooking) {
             if (booking.eventType.isNotEmpty()) {
-                DetailLine(label = "Event type", value = booking.eventType)
+                DetailLine(label = stringResource(R.string.event_type), value = booking.eventType)
             }
 
             if (booking.eventDate.isNotEmpty()) {
-                DetailLine(label = "Event date", value = booking.eventDate)
+                DetailLine(label = stringResource(R.string.event_date), value = booking.eventDate)
             }
 
             DetailLine(
-                label = "Duration",
-                value = if (booking.fullDay) "Full day" else "${booking.hours} hr"
+                label = stringResource(R.string.duration),
+                value = if (booking.fullDay) {
+                    stringResource(R.string.full_day)
+                } else {
+                    stringResource(R.string.hours_short, booking.hours)
+                }
             )
 
+            // Resolved before buildList: stringResource is composable and cannot be
+            // called from inside a plain lambda.
+            val videoRecordingLabel = stringResource(R.string.video_recording)
+            val youtubeLiveLabel = stringResource(R.string.youtube_live)
+            val facebookLiveLabel = stringResource(R.string.facebook_live)
+
             val addOns = buildList {
-                if (booking.videoRecording) add("Video recording")
-                if (booking.youtubeLive) add("YouTube Live")
-                if (booking.facebookLive) add("Facebook Live")
+                if (booking.videoRecording) add(videoRecordingLabel)
+                if (booking.youtubeLive) add(youtubeLiveLabel)
+                if (booking.facebookLive) add(facebookLiveLabel)
             }
 
             if (addOns.isNotEmpty()) {
-                DetailLine(label = "Add-ons", value = addOns.joinToString(", "))
+                DetailLine(label = stringResource(R.string.add_ons), value = addOns.joinToString(", "))
             }
         } else {
             if (booking.selectedTimeSlot.isNotEmpty()) {
-                DetailLine(label = "Slot", value = booking.selectedTimeSlot)
+                DetailLine(label = stringResource(R.string.slot), value = booking.selectedTimeSlot)
             }
         }
 
         if (booking.paymentDate.isNotEmpty()) {
-            DetailLine(label = "Payment date", value = booking.paymentDate)
+            DetailLine(label = stringResource(R.string.payment_date), value = booking.paymentDate)
         }
 
         DetailLine(
             label = when {
-                booking.status == BookingStatus.CONFIRMED -> "Total paid"
-                booking.status == BookingStatus.REQUESTED -> "Amount payable"
-                else -> "Amount due"
+                booking.status == BookingStatus.CONFIRMED -> stringResource(R.string.total_paid)
+                booking.status == BookingStatus.REQUESTED -> stringResource(R.string.amount_payable)
+                else -> stringResource(R.string.amount_due)
             },
-            value = "₹${booking.totalAmount}"
+            value = stringResource(R.string.rupees, booking.totalAmount)
         )
 
         // A pending booking is one whose payment never completed. Without this the seat
@@ -574,7 +579,11 @@ private fun BookingHistoryRow(
                 shape = RoundedCornerShape(12.dp)
             ) {
                 ButtonLabel(
-                    text = if (isPaying) "Opening payment..." else "Pay Now",
+                    text = if (isPaying) {
+                        stringResource(R.string.opening_payment)
+                    } else {
+                        stringResource(R.string.pay_now)
+                    },
                     isBusy = isPaying,
                     fontSize = 14.sp
                 )
@@ -595,13 +604,15 @@ private fun DetailLine(
         Text(
             text = label,
             color = MaterialTheme.colorScheme.secondary,
-            fontSize = 13.sp
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
         )
 
         Text(
             text = value,
             color = MaterialTheme.colorScheme.primary,
             fontSize = 13.sp,
+            lineHeight = 18.sp,
             fontWeight = FontWeight.Medium
         )
     }
@@ -613,6 +624,7 @@ private fun StatusBadge(status: String) {
         text = BookingStatus.labelOf(status),
         color = MaterialTheme.colorScheme.primary,
         fontSize = 12.sp,
+        lineHeight = 17.sp,
         fontWeight = FontWeight.Medium,
         modifier = Modifier
             .border(
@@ -637,6 +649,7 @@ private fun DeleteAccountSection(
     onDeleted: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val authRepository = remember { AuthRepository() }
     val deletionRepository = remember { AccountDeletionRepository() }
     val scope = rememberCoroutineScope()
@@ -652,9 +665,10 @@ private fun DeleteAccountSection(
     ) {
         if (!isConfirming) {
             Text(
-                text = "Delete account",
+                text = stringResource(R.string.delete_account),
                 color = MaterialTheme.colorScheme.error,
                 fontSize = 14.sp,
+                lineHeight = 20.sp,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
@@ -667,18 +681,18 @@ private fun DeleteAccountSection(
         }
 
         Text(
-            text = "Delete your account?",
+            text = stringResource(R.string.delete_account_question),
             color = MaterialTheme.colorScheme.error,
             fontSize = 18.sp,
+            lineHeight = 25.sp,
             fontWeight = FontWeight.Bold
         )
 
         Text(
-            text = "This removes your profile, your bookings and your karaoke " +
-                "membership, and gives back any seat you were holding. It cannot be " +
-                "undone. Records of payments already made are kept for tax purposes.",
+            text = stringResource(R.string.delete_account_detail),
             color = MaterialTheme.colorScheme.secondary,
-            fontSize = 13.sp
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
         )
 
         OutlinedTextField(
@@ -687,7 +701,7 @@ private fun DeleteAccountSection(
                 password = it
                 message = ""
             },
-            label = { Text("Confirm your password") },
+            label = { Text(stringResource(R.string.confirm_your_password)) },
             singleLine = true,
             enabled = !isDeleting,
             visualTransformation = PasswordVisualTransformation(),
@@ -708,7 +722,8 @@ private fun DeleteAccountSection(
             Text(
                 text = message,
                 color = MaterialTheme.colorScheme.error,
-                fontSize = 13.sp
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
             )
         }
 
@@ -730,13 +745,18 @@ private fun DeleteAccountSection(
                 ),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text(text = "Keep it", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = stringResource(R.string.keep_it),
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
 
             Button(
                 onClick = {
                     if (password.isBlank()) {
-                        message = "Please enter your password"
+                        message = context.getString(R.string.error_enter_password)
                         return@Button
                     }
 
@@ -786,7 +806,11 @@ private fun DeleteAccountSection(
                 shape = RoundedCornerShape(12.dp)
             ) {
                 ButtonLabel(
-                    text = if (isDeleting) "Deleting..." else "Delete",
+                    text = if (isDeleting) {
+                        stringResource(R.string.deleting)
+                    } else {
+                        stringResource(R.string.delete)
+                    },
                     isBusy = isDeleting,
                     fontSize = 14.sp
                 )
@@ -811,15 +835,16 @@ fun LogoutButton(
     ) {
         Icon(
             imageVector = Icons.Default.Logout,
-            contentDescription = "Logout",
+            contentDescription = stringResource(R.string.log_out),
             modifier = Modifier.size(20.dp)
         )
 
         Spacer(modifier = Modifier.padding(horizontal = 4.dp))
 
         Text(
-            text = "Log Out",
+            text = stringResource(R.string.log_out),
             fontSize = 16.sp,
+            lineHeight = 22.sp,
             fontWeight = FontWeight.Bold
         )
     }

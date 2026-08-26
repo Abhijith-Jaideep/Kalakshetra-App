@@ -15,14 +15,6 @@ data class User(
     /** [Gender.MALE] or [Gender.FEMALE]; needed for gender-split event capacity. */
     val gender: String = "",
     val createdAt: Long = System.currentTimeMillis(),
-    /**
-     * Set only by the backend, once the emailed code has been typed back.
-     *
-     * The rules forbid a client from creating an account with this already true and
-     * from ever editing it, and require it before a booking can be written. Without
-     * that last part the whole thing would be a screen anyone could skip.
-     */
-    val emailVerified: Boolean = false,
 
     // Karaoke batch membership
     val karaokeBatchMember: Boolean = false,
