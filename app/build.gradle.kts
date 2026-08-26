@@ -143,4 +143,8 @@ dependencies {
     // that are demonstrably embeddable. The player talks to YouTube's IFrame API over a
     // WebView, so it breaks whenever YouTube tightens what it accepts from an embed.
     implementation("com.pierfrancescosoffritti.androidyoutubeplayer:core:13.0.0")
+    // Local reminders. WorkManager rather than exact alarms: these are "some
+    // time that morning" reminders, and exact alarms need a permission Play
+    // scrutinises. It also survives a reboot, which AlarmManager does not.
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 }

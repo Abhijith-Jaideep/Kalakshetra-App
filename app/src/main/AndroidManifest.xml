@@ -8,6 +8,12 @@
     -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!--
+        Android 13 and up will not show a notification without this, and it has
+        to be asked for at runtime. Everything in Reminders is a no-op until it
+        is granted, so refusing it costs reminders and nothing else.
+    -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
@@ -18,10 +24,20 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Kalakshetra">
+        <!--
+            configChanges is what makes fullscreen video possible. Going fullscreen
+            forces landscape, and without these declared Android would destroy and
+            recreate the activity on the way in: the Compose tree would be rebuilt,
+            the player released and the fullscreen dialog gone before it ever drew.
+            Handling the change ourselves keeps the player alive across the rotation.
+            Compose recomposes on a configuration change either way, so nothing else
+            needs to know.
+        -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:theme="@style/Theme.Kalakshetra.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
