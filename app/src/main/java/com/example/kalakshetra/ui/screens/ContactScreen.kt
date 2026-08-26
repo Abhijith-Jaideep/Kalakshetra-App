@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -40,21 +41,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.example.kalakshetra.R
+import com.example.kalakshetra.ui.components.SocialLinks
 import com.example.kalakshetra.ui.theme.KalakshetraTheme
+import androidx.compose.foundation.layout.fillMaxSize
 
 @Composable
 fun ContactScreen()
 {
     Column(
         modifier = Modifier
-            .padding(24.dp)
-            .verticalScroll(rememberScrollState()),
+            // fillMaxSize and a background were both missing: the column was only as
+            // tall as its content, so the screen ended wherever the text did.
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp)
+            // 24dp at the bottom like the other screens; 8dp left the last card
+            // sitting almost against the nav bar at the end of the scroll.
+            .padding(top = 24.dp, bottom = 24.dp),
     ) {
         Text(
             text = stringResource(R.string.contact_us),
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,
-            fontSize = 24.sp
+            fontSize = 24.sp,
+            lineHeight = 34.sp,
         )
         Text(
             text = stringResource(R.string.get_in_touch_with_us),
@@ -73,6 +84,8 @@ fun ContactScreen()
         WorkingHoursCard()
         Spacer(modifier = Modifier.padding(bottom = 16.dp))
         WhatsappGroupCard()
+        Spacer(modifier = Modifier.padding(bottom = 20.dp))
+        SocialLinks()
 
     }
 }
@@ -83,8 +96,7 @@ fun PhoneCard(){
     val context = LocalContext.current
     val phoneNumber = stringResource(R.string.phone_number)
     Column(
-        modifier = Modifier.fillMaxWidth()
-            .background(color = MaterialTheme.colorScheme.surface)
+        modifier = Modifier.contactCard()
             .clickable {
                 val intent = Intent(Intent.ACTION_DIAL).apply {
                     data = "tel:$phoneNumber".toUri()
@@ -115,7 +127,8 @@ fun PhoneCard(){
                     text = stringResource(R.string.Phone),
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
+                    fontSize = 18.sp,
+                    lineHeight = 25.sp,
                 )
 
                 Text(
@@ -127,7 +140,8 @@ fun PhoneCard(){
                 Text(
                     text = stringResource(R.string.tap_to_call),
                     color = MaterialTheme.colorScheme.primary,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
                 )
             }
         }
@@ -139,8 +153,7 @@ fun EmailCard(){
     val context = LocalContext.current
     val email = stringResource(R.string.mailid)
     Column(
-        modifier = Modifier.fillMaxWidth()
-            .background(color = MaterialTheme.colorScheme.surface)
+        modifier = Modifier.contactCard()
             .clickable{
                 val intent = Intent(Intent.ACTION_SENDTO).apply {
                     data = "mailto:$email".toUri()
@@ -171,7 +184,8 @@ fun EmailCard(){
                     text = stringResource(R.string.Email),
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
+                    fontSize = 18.sp,
+                    lineHeight = 25.sp,
                 )
 
                 Text(
@@ -183,7 +197,8 @@ fun EmailCard(){
                 Text(
                     text = stringResource(R.string.tap_to_email),
                     color = MaterialTheme.colorScheme.primary,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
                 )
             }
         }
@@ -192,9 +207,29 @@ fun EmailCard(){
 
 @Composable
 fun AddressCard(){
+    val context = LocalContext.current
+    val address = stringResource(R.string.address_line)
+    val noMapsApp = stringResource(R.string.no_maps_app)
+
     Column(
-        modifier = Modifier.fillMaxWidth()
-            .background(color = MaterialTheme.colorScheme.surface)
+        modifier = Modifier.contactCard()
+            .clickable {
+                // geo: with a q= label opens the maps app on the place rather than at
+                // bare coordinates, so the pin carries a name and directions work from
+                // wherever the person happens to be.
+                val intent = Intent(
+                    Intent.ACTION_VIEW,
+                    ("geo:0,0?q=" + Uri.encode(address)).toUri()
+                )
+
+                try {
+                    context.startActivity(intent)
+                } catch (exception: ActivityNotFoundException) {
+                    // A phone with no maps app at all is rare but not impossible, and
+                    // an unhandled intent would take the whole app down.
+                    Toast.makeText(context, noMapsApp, Toast.LENGTH_SHORT).show()
+                }
+            }
     ) {
         Row(
             modifier = Modifier.padding(24.dp)
@@ -219,13 +254,21 @@ fun AddressCard(){
                     text = stringResource(R.string.address),
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
+                    fontSize = 18.sp,
+                    lineHeight = 25.sp,
+                )
+
+                Text(
+                    text = stringResource(R.string.tap_for_directions),
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontSize = 13.sp
                 )
 
                 Text(
                     text = stringResource(R.string.address_line),
                     color = MaterialTheme.colorScheme.primary,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
                 )
 
             }
@@ -236,8 +279,7 @@ fun AddressCard(){
 @Composable
 fun WorkingHoursCard(){
     Column(
-        modifier = Modifier.fillMaxWidth()
-            .background(color = MaterialTheme.colorScheme.surface)
+        modifier = Modifier.contactCard()
     ) {
         Row(
             modifier = Modifier.padding(24.dp)
@@ -262,7 +304,8 @@ fun WorkingHoursCard(){
                     text = stringResource(R.string.working_hours),
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
+                    fontSize = 18.sp,
+                    lineHeight = 25.sp,
                 )
 
                 Text(
@@ -283,7 +326,7 @@ fun WhatsappGroupCard(){
 
     Column(
         modifier = Modifier
-            .background(color = MaterialTheme.colorScheme.surface)
+            .contactCard()
             .clickable {
                 // Opens WhatsApp if installed, otherwise the invite page in a browser.
                 // Wrapped because a device with neither would otherwise crash the app.
@@ -294,7 +337,7 @@ fun WhatsappGroupCard(){
                 } catch (exception: ActivityNotFoundException) {
                     Toast.makeText(
                         context,
-                        "Could not open WhatsApp on this device.",
+                        context.getString(R.string.could_not_open_whatsapp),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -325,6 +368,7 @@ fun WhatsappGroupCard(){
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
+                    lineHeight = 25.sp,
                 )
 
                 Text(
@@ -335,6 +379,27 @@ fun WhatsappGroupCard(){
             }
         }
     }
+}
+
+/**
+ * The rounded, outlined surface every other screen's cards already use.
+ *
+ * These five were plain rectangles sitting edge to edge, which read as a different app
+ * from the one on either side of them.
+ */
+@Composable
+private fun Modifier.contactCard(): Modifier {
+    val shape = RoundedCornerShape(16.dp)
+    return this
+        .fillMaxWidth()
+        // Clip before the click, so the ripple stops at the rounded corner.
+        .clip(shape)
+        .background(color = MaterialTheme.colorScheme.surface)
+        .border(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outline,
+            shape = shape
+        )
 }
 
 @Preview(showBackground=true,

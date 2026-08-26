@@ -48,6 +48,11 @@ import com.example.kalakshetra.data.repository.GalleryRepository
 import com.example.kalakshetra.data.source.DriveImageSource
 import com.example.kalakshetra.ui.components.LoadingRow
 import com.example.kalakshetra.data.repository.userMessage
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.res.stringResource
+import com.example.kalakshetra.R
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.kalakshetra.ui.theme.localised
 
 /**
  * Photo albums, each backed by a Google Drive folder.
@@ -74,6 +79,9 @@ fun GalleryScreen(modifier: Modifier = Modifier) {
         )
     }
 
+    // Closes the open album rather than leaving the Gallery tab entirely.
+    BackHandler(enabled = selectedAlbum != null) { selectedAlbum = null }
+
     val album = selectedAlbum
 
     if (album != null) {
@@ -92,33 +100,35 @@ fun GalleryScreen(modifier: Modifier = Modifier) {
             .padding(24.dp)
     ) {
         Text(
-            text = "Gallery",
+            text = stringResource(R.string.gallery),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 28.sp,
+            lineHeight = 39.sp,
             fontWeight = FontWeight.Bold
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Photos from our programs and events.",
+            text = stringResource(R.string.gallery_subtitle),
             color = MaterialTheme.colorScheme.secondary,
-            fontSize = 14.sp
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
         )
 
         Spacer(modifier = Modifier.height(20.dp))
 
         when {
-            isLoading -> LoadingRow("Loading albums...")
+            isLoading -> LoadingRow(stringResource(R.string.loading_albums))
 
             errorMessage.isNotEmpty() -> StatusText(errorMessage, isError = true)
 
-            albums.isEmpty() -> StatusText("No albums yet.")
+            albums.isEmpty() -> StatusText(stringResource(R.string.no_albums_yet))
 
             else -> LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 120.dp),
+                contentPadding = PaddingValues(bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -142,7 +152,6 @@ private fun AlbumCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .height(150.dp)
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outline,
@@ -154,35 +163,55 @@ private fun AlbumCard(
             containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
-        Box(
+        // A Column, not a Box. In a Box the icon and the text are separate layers that
+        // happily draw on top of each other, which is exactly what they did once the
+        // card stopped having a fixed height. Stacked in a Column they cannot overlap
+        // however long the title runs, and SpaceBetween still keeps the icon at the
+        // top and the text at the bottom.
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(14.dp)
+                .fillMaxWidth()
+                // One fixed height for every album, so the grid lines up whatever the
+                // titles are. Items in a LazyVerticalGrid are measured independently,
+                // so a minimum height would leave a longer title's card taller than
+                // the one beside it.
+                //
+                // 160dp is the worst case: 28 padding + 38 icon + 12 gap + 44 title
+                // (two lines at 22sp) + 34 description (two lines at 17sp) = 156.
+                .height(160.dp)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
             Icon(
                 imageVector = Icons.Default.Folder,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .size(38.dp)
+                modifier = Modifier.size(38.dp)
             )
 
-            Column(modifier = Modifier.align(Alignment.BottomStart)) {
+            Column(
+                // The minimum gap under the icon; SpaceBetween alone leaves none once
+                // the text has grown to fill the card.
+                modifier = Modifier.padding(top = 12.dp)
+            ) {
                 Text(
-                    text = album.title,
+                    text = localised(album.title, album.titleMl),
                     color = MaterialTheme.colorScheme.primary,
                     fontSize = 16.sp,
+                    lineHeight = 22.sp,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 2
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
 
                 if (album.description.isNotEmpty()) {
                     Text(
-                        text = album.description,
+                        text = localised(album.description, album.descriptionMl),
                         color = MaterialTheme.colorScheme.secondary,
                         fontSize = 12.sp,
-                        maxLines = 1
+                        lineHeight = 17.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -200,6 +229,11 @@ private fun AlbumPhotos(
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf("") }
     var viewerImage by remember { mutableStateOf<GalleryImage?>(null) }
+
+    // A full-screen photo is the innermost layer: Back should close the photo, not
+    // the album it came from. Declared here so it takes precedence over the album
+    // handler above, which Compose resolves by proximity to the current composition.
+    BackHandler(enabled = viewerImage != null) { viewerImage = null }
 
     LaunchedEffect(album.id) {
         isLoading = true
@@ -221,9 +255,10 @@ private fun AlbumPhotos(
             .padding(24.dp)
     ) {
         Text(
-            text = "← Back",
+            text = stringResource(R.string.back),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 16.sp,
+            lineHeight = 22.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.clickable { onBackClick() }
         )
@@ -231,25 +266,26 @@ private fun AlbumPhotos(
         Spacer(modifier = Modifier.height(20.dp))
 
         Text(
-            text = album.title,
+            text = localised(album.title, album.titleMl),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 24.sp,
+            lineHeight = 34.sp,
             fontWeight = FontWeight.Bold
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
         when {
-            isLoading -> LoadingRow("Loading photos...")
+            isLoading -> LoadingRow(stringResource(R.string.loading_photos))
 
             errorMessage.isNotEmpty() -> StatusText(errorMessage, isError = true)
 
-            images.isEmpty() -> StatusText("No photos in this album yet.")
+            images.isEmpty() -> StatusText(stringResource(R.string.no_photos_yet))
 
             else -> LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 120.dp),
+                contentPadding = PaddingValues(bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -310,7 +346,7 @@ private fun PhotoViewer(
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Close",
+                    contentDescription = stringResource(R.string.close),
                     tint = Color.White,
                     modifier = Modifier.size(28.dp)
                 )
@@ -331,6 +367,7 @@ private fun StatusText(
         } else {
             MaterialTheme.colorScheme.secondary
         },
-        fontSize = 14.sp
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
     )
 }
