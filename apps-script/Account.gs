@@ -2,8 +2,9 @@
  * Account deletion.
  *
  * Google Play requires any app with sign-up to offer deletion from inside the app and
- * at a public URL. doGet below serves that URL from this same web app, which is why
- * the app needs no website of its own.
+ * at a public URL. That public page is deletePage() in Pages.gs, which took over doGet
+ * when the Razorpay policy pages needed the same deployment: Apps Script allows only
+ * one doGet per project. This file kept the deletion itself.
  *
  * The deletion itself has to happen here rather than in the app: the security rules
  * forbid a client from deleting a booking, deliberately, so nothing in the app can
@@ -97,57 +98,3 @@ function purgeUser(userId) {
   return deleted;
 }
 
-/**
- * The public account deletion page, served at the web app's URL.
- *
- * Play wants somewhere a person can find out how to delete their account without
- * having the app installed, and this is a business with no website. It is deliberately
- * plain text in plain HTML: no styling to maintain, nothing to break, and it says what
- * goes and what stays.
- */
-function doGet() {
-  const html =
-    '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<title>Delete your Kalakshetra account</title>' +
-    '<style>*{box-sizing:border-box}html{height:100%}' +
-    'body{min-height:100%;margin:0;font-family:system-ui,sans-serif;' +
-    'max-width:38rem;margin:0 auto;padding:2rem 1rem;line-height:1.6;' +
-    'color:#1a1a1a}h1{font-size:1.5rem;margin-top:0}' +
-    'h2{font-size:1.1rem;margin-top:2rem}li{margin:.3rem 0}' +
-    'code{background:#f2f2f2;padding:.1rem .3rem;border-radius:3px}</style>' +
-    '</head><body>' +
-    '<h1>Delete your Kalakshetra account</h1>' +
-    '<p>The Kalakshetra Events Hub, Kalady.</p>' +
-
-    '<h2>From the app</h2>' +
-    '<p>Open the app, go to <strong>Profile</strong>, and choose ' +
-    '<strong>Delete account</strong>. You will be asked for your password to confirm ' +
-    'it is you. Deletion happens immediately and cannot be undone.</p>' +
-
-    '<h2>If you no longer have the app</h2>' +
-    '<p>Email <a href="mailto:kalakshetra.events.hub@gmail.com">' +
-    'kalakshetra.events.hub@gmail.com</a> from the address you registered with, ' +
-    'asking us to delete your account. We will do it within 30 days and reply to ' +
-    'confirm.</p>' +
-
-    '<h2>What is deleted</h2>' +
-    '<ul>' +
-    '<li>Your login and password</li>' +
-    '<li>Your name, phone number, email address and gender</li>' +
-    '<li>Your event registrations, studio bookings and karaoke membership</li>' +
-    '<li>Any seat you were holding, which is returned to the event</li>' +
-    '</ul>' +
-
-    '<h2>What is kept, and why</h2>' +
-    '<p>Records of payments already made are kept by our payment provider, and by us ' +
-    'where we are required to keep them for tax and accounting. These are financial ' +
-    'records of a completed transaction, not an account, and they cannot be deleted ' +
-    'on request.</p>' +
-
-    '</body></html>';
-
-  return HtmlService.createHtmlOutput(html)
-    .setTitle('Delete your Kalakshetra account')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
-}

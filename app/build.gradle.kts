@@ -131,9 +131,12 @@ dependencies {
     //added dependencies
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.navigation:navigation-compose:2.8.5")
-    implementation("com.google.maps.android:maps-compose:6.12.0")
     implementation(platform("com.google.firebase:firebase-bom:34.15.0"))
-    implementation("com.google.firebase:firebase-analytics")
+    // No firebase-analytics. Nothing in the app logs an event, but merely including it
+    // collects a device id, model and coarse location from every install, which the
+    // privacy policy says we do not do and which Play would have to be told about.
+    // Auth and Firestore do not need it. Adding it back means changing the policy too.
+    // maps-compose went the same way: the address is a plain text card, not a map.
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
     implementation("io.coil-kt:coil-compose:2.7.0")
