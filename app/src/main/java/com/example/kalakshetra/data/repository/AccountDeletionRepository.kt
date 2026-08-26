@@ -12,6 +12,8 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
+import com.example.kalakshetra.R
+import com.example.kalakshetra.data.model.AppStrings
 
 /**
  * Deletes an account and everything belonging to it.
@@ -38,7 +40,7 @@ class AccountDeletionRepository {
      */
     suspend fun deleteEverything() = withContext(Dispatchers.IO) {
         val uid = auth.currentUser?.uid
-            ?: throw DeletionException("You are not signed in.")
+            ?: throw DeletionException(AppStrings.get(R.string.error_not_signed_in))
 
         val token = UUID.randomUUID().toString()
 
@@ -62,8 +64,7 @@ class AccountDeletionRepository {
                     // verify an already-verified email sends them somewhere useless.
                     continuation.resumeWithException(
                         DeletionException(
-                            "Your account could not be deleted right now. Please try " +
-                                "again, or email us and we will do it for you."
+                            AppStrings.get(R.string.error_deletion_failed)
                         )
                     )
                 }
@@ -78,7 +79,7 @@ class AccountDeletionRepository {
 
         if (!reply.optBoolean("success")) {
             throw DeletionException(
-                reply.optString("error", "Your account could not be deleted.")
+                reply.optString("error", AppStrings.get(R.string.error_deletion_failed_short))
             )
         }
     }
@@ -88,7 +89,7 @@ class AccountDeletionRepository {
 
         if (endpoint.isBlank()) {
             throw DeletionException(
-                "Account deletion is not available right now. Please contact us."
+                AppStrings.get(R.string.error_payments_unavailable)
             )
         }
 

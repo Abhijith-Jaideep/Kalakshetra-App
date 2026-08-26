@@ -54,6 +54,10 @@ import com.example.kalakshetra.ui.components.LoadingRow
 import com.example.kalakshetra.ui.components.formatBookingDate
 import com.example.kalakshetra.ui.components.isPastDate
 import com.example.kalakshetra.data.model.EmailAddress
+import androidx.compose.ui.res.stringResource
+import com.example.kalakshetra.R
+import androidx.compose.ui.platform.LocalContext
+import androidx.annotation.StringRes
 
 /**
  * Hall / studio booking.
@@ -67,6 +71,7 @@ fun StudioBookingScreen(
 ) {
     val authRepository = remember { AuthRepository() }
     val bookingRepository = remember { BookingRepository() }
+    val context = LocalContext.current
     val pricingRepository = remember { PricingRepository() }
 
     // Rates come from Firestore, so nothing can be quoted until they arrive. There is
@@ -125,21 +130,23 @@ fun StudioBookingScreen(
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(24.dp)
-            .padding(bottom = 120.dp)
+            .padding(bottom = 24.dp)
     ) {
         Text(
-            text = "Studio Booking",
+            text = stringResource(R.string.studio_booking),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 28.sp,
+            lineHeight = 39.sp,
             fontWeight = FontWeight.Bold
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Book the hall for your event. Rate includes hall, sound system and AC.",
+            text = stringResource(R.string.studio_subtitle),
             color = MaterialTheme.colorScheme.secondary,
-            fontSize = 14.sp
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
         )
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -148,14 +155,15 @@ fun StudioBookingScreen(
             Text(
                 text = ratesError,
                 color = MaterialTheme.colorScheme.error,
-                fontSize = 14.sp
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
             )
 
             return@Column
         }
 
         if (!rates.isLoaded) {
-            LoadingRow(text = "Loading rates...")
+            LoadingRow(text = stringResource(R.string.loading_rates))
             return@Column
         }
 
@@ -192,8 +200,8 @@ fun StudioBookingScreen(
                         organization = it
                         errorMessage = ""
                     },
-                    label = "Organization / Name *",
-                    placeholder = "Enter name",
+                    label = stringResource(R.string.organization_name_required),
+                    placeholder = stringResource(R.string.enter_name),
                     enabled = !isSubmitting
                 )
 
@@ -203,8 +211,8 @@ fun StudioBookingScreen(
                         contactNumber = it
                         errorMessage = ""
                     },
-                    label = "Contact *",
-                    placeholder = "Phone number",
+                    label = stringResource(R.string.contact_required),
+                    placeholder = stringResource(R.string.phone_number_hint),
                     enabled = !isSubmitting,
                     keyboardType = KeyboardType.Phone
                 )
@@ -212,8 +220,8 @@ fun StudioBookingScreen(
                 BookingTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = "Email",
-                    placeholder = "Email address",
+                    label = stringResource(R.string.email),
+                    placeholder = stringResource(R.string.email_address_hint),
                     enabled = !isSubmitting,
                     keyboardType = KeyboardType.Email
                 )
@@ -224,13 +232,13 @@ fun StudioBookingScreen(
                         eventType = it
                         errorMessage = ""
                     },
-                    label = "Event Type *",
-                    placeholder = "e.g. Concert, Workshop, Meeting",
+                    label = stringResource(R.string.event_type_required),
+                    placeholder = stringResource(R.string.event_type_hint),
                     enabled = !isSubmitting
                 )
 
                 BookingDateField(
-                    label = "Event Date *",
+                    label = stringResource(R.string.event_date_required),
                     selectedDateMillis = eventDateMillis,
                     onDateSelected = {
                         eventDateMillis = it
@@ -240,7 +248,7 @@ fun StudioBookingScreen(
                 )
 
                 CheckRow(
-                    label = "Full day booking (₹${rates.fullDay})",
+                    label = stringResource(R.string.full_day_booking, rates.fullDay),
                     checked = fullDay,
                     enabled = !isSubmitting,
                     onCheckedChange = {
@@ -256,56 +264,65 @@ fun StudioBookingScreen(
                             hoursText = it.filter { char -> char.isDigit() }
                             errorMessage = ""
                         },
-                        label = "Duration in hours *",
-                        placeholder = "e.g. 4",
+                        label = stringResource(R.string.duration_hours_required),
+                        placeholder = stringResource(R.string.duration_hint),
                         enabled = !isSubmitting,
                         keyboardType = KeyboardType.Number
                     )
 
                     if (hours >= rates.fullDayBreakEvenHours) {
                         Text(
-                            text = "Full day is cheaper at $hours hours. " +
-                                "Tick full day booking to pay ₹${rates.fullDay}.",
+                            text = stringResource(
+                                R.string.full_day_cheaper,
+                                hours,
+                                rates.fullDay
+                            ),
                             color = MaterialTheme.colorScheme.secondary,
-                            fontSize = 13.sp
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
                         )
                     }
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Add-ons",
+                        text = stringResource(R.string.add_ons),
                         color = MaterialTheme.colorScheme.primary,
                         fontSize = 16.sp,
+                        lineHeight = 22.sp,
                         fontWeight = FontWeight.Bold
                     )
 
                     CheckRow(
-                        label = "Video recording (+₹${rates.videoRecording})",
+                        label = stringResource(R.string.video_recording_plus, rates.videoRecording),
                         checked = videoRecording,
                         enabled = !isSubmitting,
                         onCheckedChange = { videoRecording = it }
                     )
 
                     CheckRow(
-                        label = "YouTube Live",
+                        label = stringResource(R.string.youtube_live),
                         checked = youtubeLive,
                         enabled = !isSubmitting,
                         onCheckedChange = { youtubeLive = it }
                     )
 
                     CheckRow(
-                        label = "Facebook Live",
+                        label = stringResource(R.string.facebook_live),
                         checked = facebookLive,
                         enabled = !isSubmitting,
                         onCheckedChange = { facebookLive = it }
                     )
 
                     Text(
-                        text = "Live streaming is ₹${rates.liveStreamSingle} for one " +
-                            "platform, ₹${rates.liveStreamCombined} for both.",
+                        text = stringResource(
+                            R.string.live_streaming_rates,
+                            rates.liveStreamSingle,
+                            rates.liveStreamCombined
+                        ),
                         color = MaterialTheme.colorScheme.secondary,
-                        fontSize = 12.sp
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
                     )
                 }
 
@@ -322,7 +339,8 @@ fun StudioBookingScreen(
                     Text(
                         text = errorMessage,
                         color = MaterialTheme.colorScheme.error,
-                        fontSize = 13.sp
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
                     )
                 }
 
@@ -338,7 +356,7 @@ fun StudioBookingScreen(
                         )
 
                         if (validationError != null) {
-                            errorMessage = validationError
+                            errorMessage = context.getString(validationError)
                             return@Button
                         }
 
@@ -392,9 +410,9 @@ fun StudioBookingScreen(
                 ) {
                     ButtonLabel(
                         text = if (isSubmitting) {
-                            "Sending request..."
+                            stringResource(R.string.sending_request)
                         } else {
-                            "Request Studio Booking"
+                            stringResource(R.string.request_studio_booking)
                         },
                         isBusy = isSubmitting
                     )
@@ -436,29 +454,34 @@ private fun StudioPaymentSummary(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = "Estimate",
+            text = stringResource(R.string.estimate),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 18.sp,
+            lineHeight = 25.sp,
             fontWeight = FontWeight.Bold
         )
 
         AmountRow(
-            label = if (fullDay) "Hall (full day)" else "Hall ($hours hr)",
+            label = if (fullDay) {
+                stringResource(R.string.hall_full_day)
+            } else {
+                stringResource(R.string.hall_hours, hours)
+            },
             amount = hallCost
         )
 
         if (recordingCost > 0) {
-            AmountRow(label = "Video recording", amount = recordingCost)
+            AmountRow(label = stringResource(R.string.video_recording), amount = recordingCost)
         }
 
         if (liveCost > 0) {
             AmountRow(
                 label = if (youtubeLive && facebookLive) {
-                    "Live stream (YouTube + Facebook)"
+                    stringResource(R.string.live_stream_both)
                 } else if (youtubeLive) {
-                    "Live stream (YouTube)"
+                    stringResource(R.string.live_stream_youtube)
                 } else {
-                    "Live stream (Facebook)"
+                    stringResource(R.string.live_stream_facebook)
                 },
                 amount = liveCost
             )
@@ -467,16 +490,20 @@ private fun StudioPaymentSummary(
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
         AmountRow(
-            label = "Total Amount",
+            label = stringResource(R.string.total_amount),
             amount = totalAmount,
             emphasised = true
         )
 
         Text(
-            text = "All rates include GST (${Pricing.GST_PERCENT}%) of " +
-                "₹${Pricing.gstComponentOf(totalAmount)}",
+            text = stringResource(
+                R.string.all_rates_include_gst,
+                Pricing.GST_PERCENT,
+                Pricing.gstComponentOf(totalAmount)
+            ),
             color = MaterialTheme.colorScheme.secondary,
-            fontSize = 12.sp
+            fontSize = 12.sp,
+            lineHeight = 17.sp,
         )
     }
 }
@@ -503,7 +530,7 @@ private fun AmountRow(
         )
 
         Text(
-            text = "₹$amount",
+            text = stringResource(R.string.rupees, amount),
             color = MaterialTheme.colorScheme.primary,
             fontSize = if (emphasised) 16.sp else 14.sp,
             fontWeight = if (emphasised) FontWeight.Bold else FontWeight.Medium
@@ -564,7 +591,8 @@ private fun CheckRow(
         Text(
             text = label,
             color = MaterialTheme.colorScheme.primary,
-            fontSize = 15.sp
+            fontSize = 15.sp,
+            lineHeight = 21.sp,
         )
     }
 }
@@ -595,29 +623,30 @@ private fun StudioConfirmationCard(
         ) {
             Icon(
                 imageVector = Icons.Default.CheckCircle,
-                contentDescription = "Request sent",
+                contentDescription = stringResource(R.string.request_sent),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(56.dp)
             )
 
             Text(
-                text = "Request Sent",
+                text = stringResource(R.string.request_sent),
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 22.sp,
+                lineHeight = 31.sp,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-                text = "We will check the hall is free on your date and call you to " +
-                    "confirm and arrange payment. Nothing has been charged yet.",
+                text = stringResource(R.string.request_sent_detail),
                 color = MaterialTheme.colorScheme.secondary,
-                fontSize = 14.sp
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
             )
 
             Spacer(modifier = Modifier.height(4.dp))
 
             AmountRow(
-                label = "Amount Payable",
+                label = stringResource(R.string.amount_payable),
                 amount = booking.totalAmount,
                 emphasised = true
             )
@@ -627,15 +656,17 @@ private fun StudioConfirmationCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Event Date",
+                    text = stringResource(R.string.event_date),
                     color = MaterialTheme.colorScheme.secondary,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
                 )
 
                 Text(
                     text = booking.eventDate,
                     color = MaterialTheme.colorScheme.primary,
                     fontSize = 14.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -652,8 +683,9 @@ private fun StudioConfirmationCard(
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text(
-                    text = "Done",
+                    text = stringResource(R.string.done),
                     fontSize = 16.sp,
+                    lineHeight = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -664,6 +696,7 @@ private fun StudioConfirmationCard(
 /**
  * Returns an error message, or null when the form is valid.
  */
+@StringRes
 private fun validateStudioBooking(
     organization: String,
     contactNumber: String,
@@ -671,29 +704,29 @@ private fun validateStudioBooking(
     eventDateMillis: Long?,
     hours: Int,
     fullDay: Boolean
-): String? {
+): Int? {
     if (organization.isBlank()) {
-        return "Please enter the organization or name"
+        return R.string.error_enter_organization
     }
 
     if (contactNumber.filter { it.isDigit() }.length < 10) {
-        return "Please enter a valid contact number"
+        return R.string.error_valid_contact
     }
 
     if (eventType.isBlank()) {
-        return "Please enter the event type"
+        return R.string.error_enter_event_type
     }
 
     if (eventDateMillis == null) {
-        return "Please select the event date"
+        return R.string.error_select_event_date
     }
 
     if (isPastDate(eventDateMillis)) {
-        return "Please select a date that has not passed"
+        return R.string.error_date_passed
     }
 
     if (!fullDay && hours <= 0) {
-        return "Please enter the duration in hours"
+        return R.string.error_enter_duration
     }
 
     return null

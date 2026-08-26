@@ -1,5 +1,13 @@
 <resources>
     <string name="app_name">Kalakshetra</string>
+    <!--
+      Which strings.xml the app ended up resolving against. Not shown anywhere: it is
+      how localised() in LanguagePreference.kt decides whether to use the Malayalam
+      field on an event or album. Reading it as a resource means the answer always
+      agrees with the rest of the app, whether the language came from the in-app
+      switch or from the phone's own setting.
+    -->
+    <string name="language_code">en</string>
     <!-- Display title used on the login and home screens. -->
     <string name="app_title">The Kalakshetra</string>
 <!--HomePage-->
@@ -7,7 +15,8 @@
     <string name="events_hub">Events Hub</string>
     <string name="subscribers">Members</string>
     <string name="events">Events</string>
-    <string name="years">Years</string>
+    <!-- Replaced "Years", which was a fact with nowhere to tap through to. -->
+    <string name="albums">Albums</string>
     <!-- Both states of the card on the home screen: the event this user has
          registered for, or the prompt shown when they have not. "Live Event" read
          as a broadcast, which is the Live Stream section further down. -->
@@ -30,10 +39,7 @@
 
 <!--EventScreen-->
     <string name="day">Day</string>
-    <string name="time">time</string>
-    <string name="location">location</string>
     <string name="category">category\n</string>
-    <string name="Regular_programs_and_activities">Regular programs and activities</string>
 <!--    ContactScreen-->
     <string name="contact_us">Contact Us</string>
     <string name="get_in_touch_with_us">get in touch with us</string>
@@ -46,8 +52,14 @@
     <string name="tap_to_email">Tap to email</string>
     <string name="address_line">"First Floor, No. 14/6B, near Govt. Hospital, Mattoor, Kalady, Kerala 683574, India"</string>
     <string name="working_hours">Working Hours</string>
-    <string name="business_hours">Monday - Friday: 9:00 AM - 8:00 PM\nSaturday: 10:00 AM - 6:00 PM\nSunday: 2:00 PM - 7:00 PM</string>
-    <string name="chat_with_us">Chat with us</string>
+    <!--
+      Taken from the event slots, not invented. Sunday is the two Aarkum Paadam
+      sittings, Tuesday and Friday are the two karaoke batches, and the second
+      Saturday is Ganamela. Keep in step with the events in Firestore: this is
+      the one place a visitor is told when the place is actually open.
+    -->
+    <string name="business_hours">Sunday: 10:00 AM - 1:00 PM, 2:00 PM - 5:00 PM\nTuesday and Friday: 3:00 PM - 5:00 PM, 6:00 PM - 9:00 PM\nSecond Saturday: 2:00 PM - 5:00 PM\nOther times by appointment</string>
+    <string name="chat_with_us">Join our community</string>
     <string name="chat_with_us_desc">Tap to join our WhatsApp group</string>
     <!-- Group invite link. Replace this if the group is ever recreated. -->
     <string name="whatsapp_group_link">https://chat.whatsapp.com/KqPIfxu8XQs3gnBkMLF2qm</string>
@@ -56,4 +68,386 @@
     <string name="beta_message">This app has just been released, so you may run into the odd problem. If something does not work, please tell us and we will fix it.</string>
     <string name="beta_action">Tap to report an issue</string>
     <string name="beta_email_subject">Kalakshetra app - issue report</string>
+
+    <!-- ==================== components ==================== -->
+    <string name="participation_fee">Participation fee ₹%1$d (incl. GST)</string>
+    <string name="seats_in_event">%1$d seats in event</string>
+    <string name="register">Register</string>
+    <string name="includes_gst_of">Includes GST (%1$d%%) of ₹%2$d</string>
+    <string name="rupees">₹%1$d</string>
+    <string name="not_live_now">We are not live right now</string>
+    <string name="not_live_now_detail">Aarkum Paadam streams every Sunday. Tap to open our YouTube channel.</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- ==================== gallery / auth / events ==================== -->
+    <string name="select_date">Select date</string>
+    <string name="back">← Back</string>
+    <string name="gallery">Gallery</string>
+    <string name="gallery_subtitle">Photos from our programs and events.</string>
+    <string name="full_name">Full Name</string>
+    <string name="phone_number_label">Phone Number</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="confirm_password">Confirm Password</string>
+    <string name="forgot_password">Forgot password?</string>
+    <string name="gender">Gender</string>
+    <string name="events_registration">Events Registration</string>
+    <string name="events_subtitle">Explore Kalakshetra programs and register your participation.</string>
+    <string name="loading_events">Loading events…</string>
+    <string name="no_events_open">No events are open for registration right now.</string>
+    <string name="karaoke_batches_title">Karaoke Practice Batches</string>
+    <string name="karaoke_batches_days">Every Tuesday and Friday.</string>
+    <string name="batch_and_timing">%1$s · %2$s</string>
+    <string name="tap_to_join_membership">Tap to join or manage membership →</string>
+
+    <!-- ==================== home ==================== -->
+    <string name="not_registered_yet">You have not registered for any event yet.</string>
+    <string name="day_and_time">%1$s, %2$s</string>
+    <string name="your_slot">Your slot: %1$s</string>
+    <string name="status_line">Status: %1$s</string>
+    <string name="feature_music_title">Music Classes</string>
+    <string name="feature_music_subtitle">Karaoke practice batches</string>
+    <string name="feature_events_title">Weekly Events</string>
+    <string name="feature_events_subtitle">Live performances</string>
+    <string name="feature_community_title">Community</string>
+    <string name="feature_community_subtitle">Join our WhatsApp group</string>
+    <string name="feature_studio_title">Studio Booking</string>
+    <string name="feature_studio_subtitle">Hire the hall</string>
+
+    <!-- ==================== studio booking ==================== -->
+    <string name="studio_booking">Studio Booking</string>
+    <string name="studio_subtitle">Book the hall for your event. Rate includes hall, sound system and AC.</string>
+    <string name="loading_rates">Loading rates…</string>
+    <string name="organization_name_required">Organization / Name *</string>
+    <string name="enter_name">Enter name</string>
+    <string name="contact_required">Contact *</string>
+    <string name="phone_number_hint">Phone number</string>
+    <string name="email_address_hint">Email address</string>
+    <string name="event_type_required">Event Type *</string>
+    <string name="event_type_hint">e.g. Concert, Workshop, Meeting</string>
+    <string name="event_date_required">Event Date *</string>
+    <string name="full_day_booking">Full day booking (₹%1$d)</string>
+    <string name="duration_hours_required">Duration in hours *</string>
+    <string name="duration_hint">e.g. 4</string>
+    <string name="full_day_cheaper">Full day is cheaper at %1$d hours. Tick full day booking to pay ₹%2$d.</string>
+    <string name="add_ons">Add-ons</string>
+    <string name="video_recording_plus">Video recording (+₹%1$d)</string>
+    <string name="youtube_live">YouTube Live</string>
+    <string name="facebook_live">Facebook Live</string>
+    <string name="live_streaming_rates">Live streaming is ₹%1$d for one platform, ₹%2$d for both.</string>
+    <string name="estimate">Estimate</string>
+    <string name="hall_full_day">Hall (full day)</string>
+    <string name="hall_hours">Hall (%1$d hr)</string>
+    <string name="video_recording">Video recording</string>
+    <string name="live_stream_both">Live stream (YouTube + Facebook)</string>
+    <string name="live_stream_youtube">Live stream (YouTube)</string>
+    <string name="live_stream_facebook">Live stream (Facebook)</string>
+    <string name="total_amount">Total Amount</string>
+    <string name="all_rates_include_gst">All rates include GST (%1$d%%) of ₹%2$d</string>
+    <string name="request_sent">Request Sent</string>
+    <string name="request_sent_detail">We will check the hall is free on your date and call you to confirm and arrange payment. Nothing has been charged yet.</string>
+    <string name="amount_payable">Amount Payable</string>
+    <string name="event_date">Event Date</string>
+    <string name="done">Done</string>
+    <string name="request_studio_booking">Request Studio Booking</string>
+    <string name="sending_request">Sending request…</string>
+
+    <!-- ==================== karaoke membership ==================== -->
+    <string name="payment_not_completed">Payment not completed</string>
+    <string name="payment_not_completed_joining">Your membership is not active yet because the payment did not go through. You can finish it here.</string>
+    <string name="payment_not_completed_monthly">This month\'s fee has not been paid yet. You can finish it here.</string>
+    <string name="batch">Batch</string>
+    <string name="admission_fee">Admission fee</string>
+    <string name="admission_fee_included">₹%1$d included</string>
+    <string name="payment_date">Payment date</string>
+    <string name="amount">Amount</string>
+    <string name="status">Status</string>
+    <string name="awaiting_payment">Awaiting payment</string>
+    <string name="pay_amount">Pay ₹%1$d</string>
+    <string name="opening_payment">Opening payment…</string>
+    <string name="join_a_batch">Join a Batch</string>
+    <string name="limit_members">Limit %1$d members</string>
+    <string name="payment_details">Payment Details</string>
+    <string name="admission_fee_one_time">Admission fee (one time)</string>
+    <string name="first_month">First month</string>
+    <string name="first_month_covered">Includes GST (%1$d%%) of ₹%2$d. Your first month is covered; ₹%3$d is due monthly after that.</string>
+    <string name="days_and_timing">%1$s · %2$s</string>
+    <string name="last_payment">Last payment</string>
+    <string name="next_payment_due">Next payment due</string>
+    <string name="monthly_fee_incl_gst">Monthly fee (incl. GST)</string>
+    <string name="select_batch_required">Select Batch *</string>
+    <string name="loading_membership">Loading membership…</string>
+    <string name="submit_payment">Submit Payment</string>
+    <string name="submit_monthly_payment">Submit Monthly Payment</string>
+    <string name="submitting">Submitting…</string>
+    <string name="saving">Saving…</string>
+    <string name="choose_a_batch">Choose a batch</string>
+
+    <!-- ==================== profile ==================== -->
+    <string name="profile">Profile</string>
+    <string name="loading_profile">Loading profile…</string>
+    <string name="kalakshetra_member">Kalakshetra Member</string>
+    <string name="account_details">Account Details</string>
+    <string name="phone">Phone</string>
+    <string name="my_bookings">My Bookings</string>
+    <string name="loading_your_bookings">Loading your bookings…</string>
+    <string name="nothing_registered_yet">You have not registered for anything yet.</string>
+    <string name="includes">Includes</string>
+    <string name="one_time_admission_fee">One-time admission fee</string>
+    <string name="event_type">Event type</string>
+    <string name="duration">Duration</string>
+    <string name="full_day">Full day</string>
+    <string name="hours_short">%1$d hr</string>
+    <string name="slot">Slot</string>
+    <string name="total_paid">Total paid</string>
+    <string name="amount_due">Amount due</string>
+    <string name="delete_account">Delete account</string>
+    <string name="delete_account_question">Delete your account?</string>
+    <string name="delete_account_detail">This removes your profile, your bookings and your karaoke membership, and gives back any seat you were holding. It cannot be undone. Records of payments already made are kept for tax purposes.</string>
+    <string name="confirm_your_password">Confirm your password</string>
+    <string name="keep_it">Keep it</string>
+    <string name="delete">Delete</string>
+    <string name="deleting">Deleting…</string>
+    <string name="log_out">Log Out</string>
+    <string name="pay_now">Pay Now</string>
+    <string name="contact_card">Contact Card</string>
+
+    <!-- ==================== event booking ==================== -->
+    <string name="event_participation">%1$s Participation</string>
+    <string name="day_dot_time">%1$s · %2$s</string>
+    <string name="preferred_event_date_required">Preferred Event Date *</string>
+    <string name="full_name_required">Full Name *</string>
+    <string name="enter_full_name">Enter your full name</string>
+    <string name="whatsapp_number_required">WhatsApp Number *</string>
+    <string name="whatsapp_hint">+91 98765 43210</string>
+    <string name="select_time_slot_required">Select Time Slot *</string>
+    <string name="gender_required">Gender *</string>
+    <string name="registering_for">Registering for</string>
+    <string name="program">Program</string>
+    <string name="name">Name</string>
+    <string name="whatsapp">WhatsApp</string>
+    <string name="payment_date_caps">Payment Date</string>
+    <string name="total_paid_caps">Total Paid</string>
+    <string name="confirm_registration">Confirm Registration</string>
+    <string name="registered_for_this_slot">You are registered for this slot</string>
+    <string name="seats_available_of">%1$d seats available out of %2$d seats</string>
+    <string name="already_registered">Already Registered</string>
+    <string name="registration_confirmed">Registration Confirmed</string>
+    <string name="place_held">Place Held</string>
+    <string name="already_registered_detail">You have already registered for this slot. Come back after this session to book the next one.</string>
+    <string name="payment_received_detail">Payment received. Your place is confirmed.</string>
+    <string name="place_held_detail">Your place is held. It is confirmed once payment goes through.</string>
+    <string name="registration_submitted">Registration submitted</string>
+    <string name="complimentary_note">* Evening tea and snacks are complementary</string>
+
+    <!-- ==================== validation messages ==================== -->
+    <string name="error_enter_phone">Please enter your phone number</string>
+    <string name="error_phone_length">An Indian mobile number is 10 digits</string>
+    <string name="error_phone_prefix">An Indian mobile number starts with 6, 7, 8 or 9</string>
+    <string name="error_enter_email">Please enter your email address</string>
+    <string name="error_email_invalid">Please enter a valid email address</string>
+    <string name="error_email_disposable">Please use a permanent email address, not a temporary one</string>
+    <string name="error_fill_all_fields">Please fill all fields</string>
+    <string name="error_select_gender">Please select your gender</string>
+    <string name="error_passwords_differ">The passwords do not match</string>
+    <string name="error_enter_email_password">Please enter email and password</string>
+    <string name="error_password_short">Password must be at least 6 characters</string>
+    <!--
+      The spam line is not boilerplate. Firebase sends this mail from
+      noreply@<project>.firebaseapp.com, a domain shared by every free Firebase
+      project, and Gmail files it as spam. Without this sentence someone waits for a
+      mail that has already arrived somewhere they are not looking, and gives up.
+      It can go once the reset mail is sent from our own domain.
+    -->
+    <string name="reset_link_sent">If that email has an account, a reset link is on its way. Please check your spam folder if you do not see it.</string>
+    <string name="error_select_event_date">Please select the event date</string>
+    <string name="error_date_passed">Please select a date that has not passed</string>
+    <string name="error_enter_name">Please enter your full name</string>
+    <string name="error_enter_organization">Please enter the organization or name</string>
+    <string name="error_valid_contact">Please enter a valid contact number</string>
+    <string name="error_enter_event_type">Please enter the event type</string>
+    <string name="error_enter_duration">Please enter the duration in hours</string>
+    <string name="error_valid_whatsapp">Please enter a valid WhatsApp number</string>
+    <string name="error_select_slot">Please select a time slot</string>
+    <string name="error_select_batch">Please select a batch</string>
+    <string name="error_pink_batch_ladies">The Pink Batch is for ladies only</string>
+    <string name="error_enter_password">Please enter your password</string>
+
+    <string name="error_user_not_found">We could not load your profile. Please log in again.</string>
+
+    <string name="language_short_en">A</string>
+    <string name="language_short_ml">അ</string>
+
+    <string name="tap_for_directions">Tap for directions</string>
+    <string name="no_maps_app">No maps app found on this device.</string>
+
+    <!-- ==================== navigation ==================== -->
+    <string name="nav_home">Home</string>
+    <string name="nav_events">Events</string>
+    <string name="nav_gallery">Gallery</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_contact">Contact</string>
+    <string name="nav_profile">Profile</string>
+    <string name="home">Home</string>
+
+    <!-- ==================== failures ==================== -->
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_no_connection">No internet connection. Check your network and try again.</string>
+    <string name="error_timed_out">That took too long. Please try again.</string>
+    <string name="error_bad_sign_in">Email or password is incorrect.</string>
+    <string name="error_email_looks_wrong">That email address does not look right.</string>
+    <string name="error_account_disabled">This account has been disabled. Please contact us.</string>
+    <string name="error_email_in_use">An account already exists with this email. Try logging in instead.</string>
+    <string name="error_weak_password">Please choose a password of at least 6 characters.</string>
+    <string name="error_too_many_attempts">Too many attempts. Please wait a few minutes and try again.</string>
+    <string name="error_needs_recent_login">Please log out and log in again to do that.</string>
+    <string name="error_signin_unavailable">Signing in is not available right now. Please contact us.</string>
+    <!--
+      No longer mentions verifying an email: verification was removed, so that
+      advice pointed at a screen that does not exist. A denied write now means a
+      rules check failed: a price that does not match the event, or a seat taken
+      between choosing and confirming, none of which the person can act on.
+    -->
+    <string name="error_permission_denied">This could not be saved. Please try again, and contact us if it keeps happening.</string>
+    <string name="error_not_found">That is no longer available.</string>
+    <string name="error_already_exists">That has already been taken.</string>
+    <string name="error_log_in_again">Please log in again.</string>
+    <string name="error_busy">Things are busy right now. Please try again in a moment.</string>
+    <string name="error_did_not_finish">That did not finish. Please try again.</string>
+    <string name="error_could_not_connect">Could not connect. Check your internet and try again.</string>
+    <string name="error_rates_unavailable">Prices are not available right now. Please try again shortly.</string>
+    <string name="error_payments_unavailable">Payments are not available right now. Please contact us.</string>
+    <string name="error_payment_no_response">The payment service did not respond. Please try again.</string>
+    <string name="error_deletion_failed">Your account could not be deleted right now. Please try again, or email us and we will do it for you.</string>
+    <string name="error_not_signed_in">You are not signed in.</string>
+
+    <string name="error_must_be_logged_in">You must be logged in.</string>
+    <string name="error_already_registered_slot">You are already registered for this slot.</string>
+    <string name="error_slot_full">This slot is full. Please choose another.</string>
+    <string name="error_no_places_for_category">No places left for your category in this slot.</string>
+    <string name="error_deletion_failed_short">Your account could not be deleted.</string>
+    <string name="error_save_profile_failed">We could not finish creating your account. Please try again.</string>
+    <string name="error_start_payment">Could not start payment.</string>
+    <string name="error_verify_payment">Payment could not be verified.</string>
+    <string name="error_payment_pending_note">Payment could not be verified. If money was deducted it will be reconciled shortly.</string>
+    <string name="error_open_payment">Could not open payment.</string>
+    <string name="error_load_photos">Could not load photos.</string>
+    <string name="error_no_drive_folder">This album has no photos yet.</string>
+
+    <string name="batch_general">General Batch</string>
+    <string name="batch_pink">Pink Batch (Ladies Only)</string>
+    <string name="batch_days_tue_fri">Every Tuesday and Friday</string>
+    <string name="karaoke_membership">Karaoke Membership</string>
+
+    <string name="select_batch">Select batch</string>
+
+    <!-- Event card badges. The category is free text in Firestore; these are the
+         words in use, matched case-insensitively. -->
+    <string name="category_live_stream">Live Stream</string>
+    <string name="category_weekly">Weekly</string>
+    <string name="category_monthly">Monthly</string>
+    <string name="category_special">Special</string>
+    <string name="category_interview">Interview</string>
+
+    <!-- The karaoke line on the events list, before the membership screen is opened. -->
+    <string name="admission_plus_monthly">₹%1$d admission + ₹%2$d monthly</string>
+    <string name="tap_to_see_fees">Tap to see fees</string>
+
+    <!-- Spoken by the screen reader on the event card's chevron. -->
+    <string name="expand">Show details</string>
+    <string name="collapse">Hide details</string>
+
+    <!-- ==================== the rest of the sweep ==================== -->
+    <string name="payment_cancelled">Payment cancelled.</string>
+    <string name="error_payment_network">Network problem during payment. Please try again.</string>
+    <string name="error_payment_failed">Payment failed.</string>
+
+    <string name="booking_status_requested">Awaiting approval</string>
+    <string name="booking_status_approved">Approved</string>
+    <string name="booking_status_pending">Pending</string>
+    <string name="booking_status_confirmed">Confirmed</string>
+    <string name="booking_status_cancelled">Cancelled</string>
+
+    <string name="switch_to_light_mode">Switch to light mode</string>
+    <string name="switch_to_dark_mode">Switch to dark mode</string>
+    <string name="language_system">Phone setting</string>
+
+    <string name="no_email_app">No email app found. Write to %1$s</string>
+    <string name="could_not_open_whatsapp">Could not open WhatsApp on this device.</string>
+
+    <string name="loading_albums">Loading albums…</string>
+    <string name="no_albums_yet">No albums yet.</string>
+    <string name="loading_photos">Loading photos…</string>
+    <string name="no_photos_yet">No photos in this album yet.</string>
+    <string name="error_photos_not_set_up">Photos are not available right now. Please contact us.</string>
+    <string name="error_album_not_found">This album could not be found.</string>
+    <string name="error_photos_not_shared">These photos are not shared yet. Please contact us.</string>
+
+    <string name="sending">Sending…</string>
+
+    <string name="create_account">Create Account</string>
+    <string name="login">Login</string>
+    <string name="signup_subtitle">Sign up to book programs and manage your requests.</string>
+    <string name="login_subtitle">Login to continue booking Kalakshetra programs.</string>
+    <string name="please_wait">Please wait…</string>
+    <string name="sign_up">Sign Up</string>
+    <string name="already_have_an_account">Already have an account? Login</string>
+    <string name="new_user_create_account">New user? Create an account</string>
+
+    <string name="paid">Paid</string>
+    <string name="not_paid">Not paid</string>
+    <string name="days_remaining">Days remaining</string>
+    <string name="days_overdue">Days overdue</string>
+    <string name="membership_lapsed_detail">Your membership has lapsed and your seat may be released. Contact us to rejoin.</string>
+    <string name="pay_within_grace">Pay within %1$d days of the due date to keep your seat.</string>
+    <string name="membership_status_active">Active</string>
+    <string name="membership_status_payment_due">Payment due</string>
+    <string name="membership_status_lapsed">Lapsed</string>
+    <string name="membership_status_admission_due">Admission due</string>
+    <string name="membership_status_not_member">Not a member</string>
+
+    <string name="not_available">Not available</string>
+    <string name="karaoke_monthly_fee">Karaoke Monthly Fee</string>
+
+    <!-- ==================== social ==================== -->
+    <string name="follow_us">Follow us</string>
+    <string name="youtube">YouTube</string>
+    <string name="facebook">Facebook</string>
+    <!--
+      The Facebook page, as the full URL from the address bar. Blanking this hides
+      the Facebook button rather than leaving one that goes nowhere.
+    -->
+    <string name="facebook_page_url">https://www.facebook.com/p/The-Kalakshetra-Events-Hub-61578857464566/</string>
+    <string name="could_not_open_link">Could not open that link on this device.</string>
+
+    <!-- ==================== reminders ====================
+      Channel names appear in Android's own notification settings, so they are
+      translated like anything else a person reads.
+    -->
+    <string name="notif_channel_events">Event reminders</string>
+    <string name="notif_channel_payments">Payment reminders</string>
+    <string name="notif_event_today">%1$s is today</string>
+    <string name="notif_event_today_detail">Your registration is confirmed. See you there.</string>
+    <!-- Sent as the programme starts, not the morning of, so it says "now". -->
+    <string name="notif_live_now">%1$s is starting now</string>
+    <string name="notif_live_now_detail">We are going live. Open the app to watch.</string>
+    <string name="notif_payment_due">Karaoke fee due soon</string>
+    <string name="notif_payment_due_detail">Your monthly fee of ₹%1$d is due in a few days. Pay from your profile to keep your seat.</string>
+
+    <!-- ==================== seats and gender ====================
+      These were hardcoded in Kotlin and missed by the literal sweep, which only
+      flagged strings of two words or more. Single words hide well.
+    -->
+    <string name="male">Male</string>
+    <string name="female">Female</string>
+    <string name="slot_open">Open</string>
+    <string name="slot_full">Full</string>
+    <!-- Ganamela's split. Shown whether or not a gender has been chosen, because the
+         six and the four fill at different rates. -->
+    <string name="seats_men_women">Men %1$d of %2$d · Women %3$d of %4$d</string>
+    <string name="close">Close</string>
+    <!-- Stands in for a name when a profile has none. -->
+    <string name="member">Member</string>
+    <string name="seats_remaining">Seats remaining</string>
 </resources>

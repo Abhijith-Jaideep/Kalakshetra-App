@@ -10,6 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun BottomNavigationBar(navController: NavController) {
@@ -49,11 +52,22 @@ fun BottomNavigationBar(navController: NavController) {
                 icon = {
                     Icon(
                         imageVector = screen.icon,
-                        contentDescription = screen.title
+                        contentDescription = stringResource(screen.title)
                     )
                 },
                 label = {
-                    Text(screen.navLabel)
+                    Text(
+                        text = stringResource(screen.navLabel),
+                        // One line, always. A tab is a fifth of the screen wide, and
+                        // a label that wraps breaks mid-word and pushes its icon out
+                        // of line with the other four. The Malayalam labels are kept
+                        // short enough that nothing is actually cut.
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                    )
                 },
                 colors = bottomNavColors()
             )

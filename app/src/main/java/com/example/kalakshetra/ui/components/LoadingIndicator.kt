@@ -41,7 +41,8 @@ fun LoadingRow(
         Text(
             text = text,
             color = MaterialTheme.colorScheme.secondary,
-            fontSize = 14.sp
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
         )
     }
 }

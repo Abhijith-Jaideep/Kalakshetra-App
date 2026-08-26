@@ -1,5 +1,7 @@
 package com.example.kalakshetra.data.model
 
+import androidx.annotation.StringRes
+import com.example.kalakshetra.R
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
@@ -12,17 +14,14 @@ import java.net.UnknownHostException
  * the password was wrong. Someone reading that on a phone learns nothing about what to
  * do next, and it looks like the app is broken rather than like they mistyped.
  *
- * Every message here says what happened and, where there is one, what to do about it.
- * None of them name a service, a status code, or a field.
+ * Everything here returns a string resource rather than text. Deciding the words in
+ * this layer would fix them in English before they ever reached a screen, and the app
+ * has to be able to say all of this in Malayalam too.
  */
 object ErrorMessages {
 
-    const val GENERIC = "Something went wrong. Please try again."
-
-    private const val NO_CONNECTION =
-        "No internet connection. Check your network and try again."
-
-    private const val TIMED_OUT = "That took too long. Please try again."
+    @StringRes
+    val GENERIC = R.string.error_generic
 
     /**
      * Deliberately identical for a wrong password and an unknown account.
@@ -30,36 +29,32 @@ object ErrorMessages {
      * Distinguishing them would tell anyone who asks whether a given email has an
      * account here, and Firebase itself now returns one code for both.
      */
-    private const val BAD_SIGN_IN = "Email or password is incorrect."
+    @StringRes
+    private val BAD_SIGN_IN = R.string.error_bad_sign_in
 
     /** Maps a FirebaseAuthException error code. */
-    fun forAuthCode(code: String?): String = when (code) {
-        "ERROR_INVALID_EMAIL" -> "That email address does not look right."
+    @StringRes
+    fun forAuthCode(code: String?): Int = when (code) {
+        "ERROR_INVALID_EMAIL" -> R.string.error_email_looks_wrong
 
         "ERROR_WRONG_PASSWORD",
         "ERROR_INVALID_CREDENTIAL",
         "ERROR_USER_NOT_FOUND" -> BAD_SIGN_IN
 
-        "ERROR_USER_DISABLED" ->
-            "This account has been disabled. Please contact us."
+        "ERROR_USER_DISABLED" -> R.string.error_account_disabled
 
         "ERROR_EMAIL_ALREADY_IN_USE",
-        "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" ->
-            "An account already exists with this email. Try logging in instead."
+        "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" -> R.string.error_email_in_use
 
-        "ERROR_WEAK_PASSWORD" ->
-            "Please choose a password of at least 6 characters."
+        "ERROR_WEAK_PASSWORD" -> R.string.error_weak_password
 
-        "ERROR_TOO_MANY_REQUESTS" ->
-            "Too many attempts. Please wait a few minutes and try again."
+        "ERROR_TOO_MANY_REQUESTS" -> R.string.error_too_many_attempts
 
-        "ERROR_REQUIRES_RECENT_LOGIN" ->
-            "Please log out and log in again to do that."
+        "ERROR_REQUIRES_RECENT_LOGIN" -> R.string.error_needs_recent_login
 
-        "ERROR_OPERATION_NOT_ALLOWED" ->
-            "Signing in is not available right now. Please contact us."
+        "ERROR_OPERATION_NOT_ALLOWED" -> R.string.error_signin_unavailable
 
-        "ERROR_NETWORK_REQUEST_FAILED" -> NO_CONNECTION
+        "ERROR_NETWORK_REQUEST_FAILED" -> R.string.error_no_connection
 
         else -> GENERIC
     }
@@ -72,43 +67,42 @@ object ErrorMessages {
      * verified email before a booking can be written, so the message says so rather
      * than accusing anyone of anything.
      */
-    fun forFirestoreCode(code: String?): String = when (code) {
-        "PERMISSION_DENIED" ->
-            "This could not be saved. If you have just signed up, verify your email " +
-                "from your profile first."
+    @StringRes
+    fun forFirestoreCode(code: String?): Int = when (code) {
+        "PERMISSION_DENIED" -> R.string.error_permission_denied
 
-        "UNAVAILABLE" -> NO_CONNECTION
+        "UNAVAILABLE" -> R.string.error_no_connection
 
-        "DEADLINE_EXCEEDED" -> TIMED_OUT
+        "DEADLINE_EXCEEDED" -> R.string.error_timed_out
 
-        "NOT_FOUND" -> "That is no longer available."
+        "NOT_FOUND" -> R.string.error_not_found
 
-        "ALREADY_EXISTS" -> "That has already been taken."
+        "ALREADY_EXISTS" -> R.string.error_already_exists
 
-        "UNAUTHENTICATED" -> "Please log in again."
+        "UNAUTHENTICATED" -> R.string.error_log_in_again
 
-        "RESOURCE_EXHAUSTED" ->
-            "Things are busy right now. Please try again in a moment."
+        "RESOURCE_EXHAUSTED" -> R.string.error_busy
 
-        "CANCELLED", "ABORTED" -> "That did not finish. Please try again."
+        "CANCELLED", "ABORTED" -> R.string.error_did_not_finish
 
         else -> GENERIC
     }
 
     /** Maps the exceptions a plain HTTP call throws. */
-    fun forNetwork(throwable: Throwable?): String = when (throwable) {
-        is UnknownHostException -> NO_CONNECTION
-        is SocketTimeoutException -> TIMED_OUT
-        is IOException -> "Could not connect. Check your internet and try again."
+    @StringRes
+    fun forNetwork(throwable: Throwable?): Int = when (throwable) {
+        is UnknownHostException -> R.string.error_no_connection
+        is SocketTimeoutException -> R.string.error_timed_out
+        is IOException -> R.string.error_could_not_connect
         else -> GENERIC
     }
 
     /**
-     * Whether a message looks like it came from an SDK rather than from us.
+     * Whether a message looks like it came from an SDK rather than from a person.
      *
-     * Used where a message may already be one of ours -- the backend returns its own
-     * wording for a wrong verification code, and that is worth keeping -- but might
-     * equally be a raw exception that should not reach anyone.
+     * Used where a message may already be readable -- the OTP backend returns its own
+     * wording for a wrong code, and that is worth keeping -- but might equally be a raw
+     * exception that should not reach anyone.
      */
     fun isTechnical(message: String?): Boolean {
         if (message.isNullOrBlank()) return true
@@ -124,12 +118,4 @@ object ErrorMessages {
 
         return markers.any { lower.contains(it) }
     }
-
-    /**
-     * The message to show for anything, when nothing more specific is known.
-     *
-     * Keeps [fallback] only if it reads like something a person wrote.
-     */
-    fun readable(fallback: String?): String =
-        if (isTechnical(fallback)) GENERIC else fallback!!
 }

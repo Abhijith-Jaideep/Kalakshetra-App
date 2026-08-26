@@ -61,6 +61,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import com.example.kalakshetra.data.repository.PaymentRepository
 import com.example.kalakshetra.ui.payment.startPaymentFor
+import androidx.compose.ui.res.stringResource
+import com.example.kalakshetra.R
 
 /**
  * Join a karaoke practice batch, or record a monthly payment.
@@ -76,6 +78,7 @@ fun KaraokeMembershipScreen(
 ) {
     val authRepository = remember { AuthRepository() }
     val membershipRepository = remember { MembershipRepository() }
+    val context = LocalContext.current
     val pricingRepository = remember { PricingRepository() }
     val paymentRepository = remember { PaymentRepository() }
 
@@ -135,12 +138,13 @@ fun KaraokeMembershipScreen(
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(24.dp)
-            .padding(bottom = 120.dp)
+            .padding(bottom = 24.dp)
     ) {
         Text(
-            text = "← Back",
+            text = stringResource(R.string.back),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 16.sp,
+            lineHeight = 22.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.clickable { onBackClick() }
         )
@@ -148,9 +152,10 @@ fun KaraokeMembershipScreen(
         Spacer(modifier = Modifier.height(20.dp))
 
         Text(
-            text = "Karaoke Practice Batches",
+            text = stringResource(R.string.karaoke_batches_title),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 26.sp,
+            lineHeight = 36.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -162,7 +167,7 @@ fun KaraokeMembershipScreen(
         when {
             ratesError.isNotEmpty() -> StatusMessage(ratesError)
 
-            isLoading || !rates.isLoaded -> LoadingRow("Loading membership...")
+            isLoading || !rates.isLoaded -> LoadingRow(stringResource(R.string.loading_membership))
 
             errorMessage.isNotEmpty() -> StatusMessage(errorMessage, isError = true)
 
@@ -258,12 +263,12 @@ fun KaraokeMembershipScreen(
                     val batch = selectedBatch
 
                     if (batch == null) {
-                        errorMessage = "Please select a batch"
+                        errorMessage = context.getString(R.string.error_select_batch)
                         return@JoinBatchCard
                     }
 
                     if (batch.ladiesOnly && currentUser?.gender == Gender.MALE) {
-                        errorMessage = "The Pink Batch is for ladies only"
+                        errorMessage = context.getString(R.string.error_pink_batch_ladies)
                         return@JoinBatchCard
                     }
 
@@ -334,9 +339,10 @@ private fun PendingPaymentCard(
         )
 
         Text(
-            text = "Payment not completed",
+            text = stringResource(R.string.payment_not_completed),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 20.sp,
+            lineHeight = 28.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -345,31 +351,37 @@ private fun PendingPaymentCard(
         // the payment did not go through, and waiting will not change that.
         Text(
             text = if (isJoining) {
-                "Your membership is not active yet because the payment did not go " +
-                    "through. You can finish it here."
+                stringResource(R.string.payment_not_completed_joining)
             } else {
-                "This month's fee has not been paid yet. You can finish it here."
+                stringResource(R.string.payment_not_completed_monthly)
             },
             color = MaterialTheme.colorScheme.secondary,
-            fontSize = 14.sp
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
         )
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
         if (booking.programName.isNotEmpty()) {
-            InfoRow(label = "Batch", value = booking.programName)
+            InfoRow(label = stringResource(R.string.batch), value = booking.programName)
         }
 
         if (booking.includesAdmissionFee) {
             InfoRow(
-                label = "Admission fee",
-                value = "₹${rates.admissionFee} included"
+                label = stringResource(R.string.admission_fee),
+                value = stringResource(R.string.admission_fee_included, rates.admissionFee)
             )
         }
 
-        InfoRow(label = "Payment date", value = booking.paymentDate)
-        InfoRow(label = "Amount", value = "₹${booking.totalAmount}")
-        InfoRow(label = "Status", value = "Awaiting payment")
+        InfoRow(label = stringResource(R.string.payment_date), value = booking.paymentDate)
+        InfoRow(
+            label = stringResource(R.string.amount),
+            value = stringResource(R.string.rupees, booking.totalAmount)
+        )
+        InfoRow(
+            label = stringResource(R.string.status),
+            value = stringResource(R.string.awaiting_payment)
+        )
 
         // Without this the card is a dead end: it holds the whole screen, hides the
         // join and membership cards behind it, and sends people to another screen to
@@ -386,9 +398,9 @@ private fun PendingPaymentCard(
         ) {
             ButtonLabel(
                 text = if (isSubmitting) {
-                    "Opening payment..."
+                    stringResource(R.string.opening_payment)
                 } else {
-                    "Pay ₹${booking.totalAmount}"
+                    stringResource(R.string.pay_amount, booking.totalAmount)
                 },
                 isBusy = isSubmitting
             )
@@ -415,9 +427,10 @@ private fun JoinBatchCard(
 
     OutlinedCard(modifier = modifier) {
         Text(
-            text = "Join a Batch",
+            text = stringResource(R.string.join_a_batch),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 20.sp,
+            lineHeight = 28.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -431,21 +444,24 @@ private fun JoinBatchCard(
         selectedBatch?.let { batch ->
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = batch.days,
+                    text = stringResource(batch.daysRes),
                     color = MaterialTheme.colorScheme.secondary,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
                 )
 
                 Text(
                     text = batch.timing,
                     color = MaterialTheme.colorScheme.secondary,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
                 )
 
                 Text(
-                    text = "Limit ${batch.limit} members",
+                    text = stringResource(R.string.limit_members, batch.limit),
                     color = MaterialTheme.colorScheme.secondary,
-                    fontSize = 13.sp
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
                 )
             }
         }
@@ -466,9 +482,10 @@ private fun JoinBatchCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Payment Details",
+                text = stringResource(R.string.payment_details),
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 18.sp,
+                lineHeight = 25.sp,
                 fontWeight = FontWeight.Bold
             )
 
@@ -476,30 +493,34 @@ private fun JoinBatchCard(
             // single 1500 with no breakdown reads as a surprise.
             if (payingAdmission) {
                 AmountRow(
-                    label = "Admission fee (one time)",
+                    label = stringResource(R.string.admission_fee_one_time),
                     amount = rates.admissionFee
                 )
             }
 
             AmountRow(
-                label = "First month",
+                label = stringResource(R.string.first_month),
                 amount = rates.monthlyFee
             )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
             AmountRow(
-                label = "Total Amount",
+                label = stringResource(R.string.total_amount),
                 amount = joiningFee,
                 emphasised = true
             )
 
             Text(
-                text = "Includes GST (${Pricing.GST_PERCENT}%) of " +
-                    "₹${Pricing.gstComponentOf(joiningFee)}. Your first month is " +
-                    "covered; ₹${rates.monthlyFee} is due monthly after that.",
+                text = stringResource(
+                    R.string.first_month_covered,
+                    Pricing.GST_PERCENT,
+                    Pricing.gstComponentOf(joiningFee),
+                    rates.monthlyFee
+                ),
                 color = MaterialTheme.colorScheme.secondary,
-                fontSize = 12.sp
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
             )
         }
 
@@ -507,7 +528,8 @@ private fun JoinBatchCard(
             Text(
                 text = errorMessage,
                 color = MaterialTheme.colorScheme.error,
-                fontSize = 13.sp
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
             )
         }
 
@@ -522,7 +544,11 @@ private fun JoinBatchCard(
             shape = RoundedCornerShape(14.dp)
         ) {
             ButtonLabel(
-                text = if (isSubmitting) "Submitting..." else "Submit Payment",
+                text = if (isSubmitting) {
+                    stringResource(R.string.submitting)
+                } else {
+                    stringResource(R.string.submit_payment)
+                },
                 isBusy = isSubmitting
             )
         }
@@ -543,41 +569,59 @@ private fun MembershipStatusCard(
 
     OutlinedCard(modifier = modifier) {
         Text(
-            text = batch?.name ?: "Karaoke Membership",
+            text = batch?.nameRes?.let { stringResource(it) }
+                ?: stringResource(R.string.karaoke_membership),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 20.sp,
+            lineHeight = 28.sp,
             fontWeight = FontWeight.Bold
         )
 
         batch?.let {
             Text(
-                text = "${it.days} · ${it.timing}",
+                text = stringResource(
+                    R.string.days_and_timing,
+                    stringResource(it.daysRes),
+                    it.timing
+                ),
                 color = MaterialTheme.colorScheme.secondary,
-                fontSize = 14.sp
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
             )
         }
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
-        InfoRow(label = "Status", value = statusLabel(status))
+        InfoRow(label = stringResource(R.string.status), value = statusLabel(status))
 
         InfoRow(
-            label = "Admission fee",
-            value = if (user.admissionFeePaid) "Paid" else "Not paid"
+            label = stringResource(R.string.admission_fee),
+            value = if (user.admissionFeePaid) {
+                stringResource(R.string.paid)
+            } else {
+                stringResource(R.string.not_paid)
+            }
         )
 
         if (user.lastPaymentAt > 0L) {
-            InfoRow(label = "Last payment", value = formatLocalDate(user.lastPaymentAt))
+            InfoRow(
+                label = stringResource(R.string.last_payment),
+                value = formatLocalDate(user.lastPaymentAt)
+            )
         }
 
         if (user.nextPaymentDueAt > 0L) {
             InfoRow(
-                label = "Next payment due",
+                label = stringResource(R.string.next_payment_due),
                 value = formatLocalDate(user.nextPaymentDueAt)
             )
 
             InfoRow(
-                label = if (daysUntilDue >= 0) "Days remaining" else "Days overdue",
+                label = if (daysUntilDue >= 0) {
+                    stringResource(R.string.days_remaining)
+                } else {
+                    stringResource(R.string.days_overdue)
+                },
                 value = kotlin.math.abs(daysUntilDue).toString()
             )
         }
@@ -585,20 +629,22 @@ private fun MembershipStatusCard(
         if (status == MembershipStatus.PAYMENT_DUE || status == MembershipStatus.LAPSED) {
             Text(
                 text = if (status == MembershipStatus.LAPSED) {
-                    "Your membership has lapsed and your seat may be released. " +
-                        "Contact us to rejoin."
+                    stringResource(R.string.membership_lapsed_detail)
                 } else {
-                    "Pay within ${KaraokeMembershipRules.GRACE_PERIOD_DAYS} days of the " +
-                        "due date to keep your seat."
+                    stringResource(
+                        R.string.pay_within_grace,
+                        KaraokeMembershipRules.GRACE_PERIOD_DAYS
+                    )
                 },
                 color = MaterialTheme.colorScheme.error,
-                fontSize = 13.sp
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
             )
         }
 
         if (status != MembershipStatus.LAPSED) {
             AmountRow(
-                label = "Monthly fee (incl. GST)",
+                label = stringResource(R.string.monthly_fee_incl_gst),
                 amount = rates.monthlyFee,
                 emphasised = true
             )
@@ -614,7 +660,11 @@ private fun MembershipStatusCard(
                 shape = RoundedCornerShape(14.dp)
             ) {
                 ButtonLabel(
-                    text = if (isSubmitting) "Saving..." else "Submit Monthly Payment",
+                    text = if (isSubmitting) {
+                    stringResource(R.string.saving)
+                } else {
+                    stringResource(R.string.submit_monthly_payment)
+                },
                     isBusy = isSubmitting
                 )
             }
@@ -634,9 +684,10 @@ private fun BatchDropdown(
 
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = "Select Batch *",
+            text = stringResource(R.string.select_batch_required),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 14.sp,
+            lineHeight = 20.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -661,18 +712,20 @@ private fun BatchDropdown(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = selectedBatch?.name ?: "Choose a batch",
+                    text = selectedBatch?.nameRes?.let { stringResource(it) }
+                    ?: stringResource(R.string.choose_a_batch),
                     color = if (selectedBatch == null) {
                         MaterialTheme.colorScheme.secondary
                     } else {
                         MaterialTheme.colorScheme.primary
                     },
-                    fontSize = 15.sp
+                    fontSize = 15.sp,
+                    lineHeight = 21.sp,
                 )
 
                 Icon(
                     imageVector = Icons.Default.ArrowDropDown,
-                    contentDescription = "Select batch",
+                    contentDescription = stringResource(R.string.select_batch),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp)
                 )
@@ -691,16 +744,22 @@ private fun BatchDropdown(
                         text = {
                             Column {
                                 Text(
-                                    text = batch.name,
+                                    text = stringResource(batch.nameRes),
                                     color = MaterialTheme.colorScheme.primary,
                                     fontSize = 15.sp,
+                                    lineHeight = 21.sp,
                                     fontWeight = FontWeight.Medium
                                 )
 
                                 Text(
-                                    text = "${batch.days} · ${batch.timing}",
+                                    text = stringResource(
+                                        R.string.days_and_timing,
+                                        stringResource(batch.daysRes),
+                                        batch.timing
+                                    ),
                                     color = MaterialTheme.colorScheme.secondary,
-                                    fontSize = 12.sp
+                                    fontSize = 12.sp,
+                                    lineHeight = 17.sp,
                                 )
                             }
                         },
@@ -755,7 +814,8 @@ private fun StatusMessage(
         } else {
             MaterialTheme.colorScheme.secondary
         },
-        fontSize = 14.sp
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
     )
 }
 
@@ -771,13 +831,15 @@ private fun InfoRow(
         Text(
             text = label,
             color = MaterialTheme.colorScheme.secondary,
-            fontSize = 14.sp
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
         )
 
         Text(
             text = value,
             color = MaterialTheme.colorScheme.primary,
             fontSize = 14.sp,
+            lineHeight = 20.sp,
             fontWeight = FontWeight.Medium
         )
     }
@@ -805,7 +867,7 @@ private fun AmountRow(
         )
 
         Text(
-            text = "₹$amount",
+            text = stringResource(R.string.rupees, amount),
             color = MaterialTheme.colorScheme.primary,
             fontSize = if (emphasised) 16.sp else 14.sp,
             fontWeight = if (emphasised) FontWeight.Bold else FontWeight.Medium
@@ -813,10 +875,13 @@ private fun AmountRow(
     }
 }
 
+@Composable
 private fun statusLabel(status: String): String = when (status) {
-    MembershipStatus.ACTIVE -> "Active"
-    MembershipStatus.PAYMENT_DUE -> "Payment due"
-    MembershipStatus.LAPSED -> "Lapsed"
-    MembershipStatus.ADMISSION_DUE -> "Admission due"
-    else -> "Not a member"
+    MembershipStatus.ACTIVE -> stringResource(R.string.membership_status_active)
+    MembershipStatus.PAYMENT_DUE ->
+        stringResource(R.string.membership_status_payment_due)
+    MembershipStatus.LAPSED -> stringResource(R.string.membership_status_lapsed)
+    MembershipStatus.ADMISSION_DUE ->
+        stringResource(R.string.membership_status_admission_due)
+    else -> stringResource(R.string.membership_status_not_member)
 }

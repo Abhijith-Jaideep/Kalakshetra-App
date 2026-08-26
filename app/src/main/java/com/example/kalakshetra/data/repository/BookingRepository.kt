@@ -9,6 +9,8 @@ import com.example.kalakshetra.data.model.SlotCounter
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
+import com.example.kalakshetra.R
+import com.example.kalakshetra.data.model.AppStrings
 
 class BookingRepository {
 
@@ -34,7 +36,7 @@ class BookingRepository {
         val uid = auth.currentUser?.uid
 
         if (uid == null) {
-            onError("You must be logged in")
+            onError(AppStrings.get(R.string.error_must_be_logged_in))
             return
         }
 
@@ -110,7 +112,7 @@ class BookingRepository {
         val uid = auth.currentUser?.uid
 
         if (uid == null) {
-            onError("You must be logged in to register")
+            onError(AppStrings.get(R.string.error_must_be_logged_in))
             return
         }
 
@@ -146,7 +148,7 @@ class BookingRepository {
 
             if (existing.exists()) {
                 throw AlreadyRegisteredException(
-                    "You are already registered for this slot."
+                    AppStrings.get(R.string.error_already_registered_slot)
                 )
             }
 
@@ -155,7 +157,7 @@ class BookingRepository {
             val femaleCount = snapshot.getLong("femaleCount")?.toInt() ?: 0
 
             if (slot.limit > 0 && count >= slot.limit) {
-                throw SlotFullException("This slot is full. Please choose another.")
+                throw SlotFullException(AppStrings.get(R.string.error_slot_full))
             }
 
             if (slot.hasGenderSplit) {
@@ -164,7 +166,7 @@ class BookingRepository {
 
                 if (allowed > 0 && taken >= allowed) {
                     throw SlotFullException(
-                        "No places left for your category in this slot."
+                        AppStrings.get(R.string.error_no_places_for_category)
                     )
                 }
             }
@@ -300,7 +302,7 @@ class BookingRepository {
         val uid = auth.currentUser?.uid
 
         if (uid == null) {
-            onError("You must be logged in to view bookings")
+            onError(AppStrings.get(R.string.error_must_be_logged_in))
             return
         }
 
@@ -333,7 +335,7 @@ class BookingRepository {
         val uid = auth.currentUser?.uid
 
         if (uid == null) {
-            onError("You must be logged in to create a booking")
+            onError(AppStrings.get(R.string.error_must_be_logged_in))
             return
         }
 

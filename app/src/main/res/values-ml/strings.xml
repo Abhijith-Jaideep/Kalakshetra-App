@@ -1,0 +1,412 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Malayalam.
+
+  Deliberately absent: app_name, youtube_channel_id, phone_number, mailid,
+  whatsapp_group_link, address_line and the language_short_* letters. Those are
+  identifiers, contact details or a postal address, not prose, and translating them
+  would break them. Anything not listed here falls back to values/strings.xml, which
+  is also why a half-finished translation is safe to ship.
+
+  Proper nouns are kept in Latin script where that is how people write them in
+  practice: WhatsApp, YouTube, Facebook, GST, Kalakshetra in a URL. Programme names
+  (Aarkum Paadam, Ganamela) are transliterated, since those are Malayalam words that
+  happened to be written in English.
+-->
+<resources>
+
+    <!-- ==================== identity and home ====================
+      The full name in Malayalam script, "The" included. Transliterating the English
+      article is unusual in Malayalam, but the business is "The Kalakshetra" on its
+      sign, on the Razorpay account and in the Play listing, and the owner wants the
+      name to read the same everywhere. Kept deliberately; please do not "correct" it.
+    -->
+    <!-- Read by localised(); see the note in values/strings.xml. -->
+    <string name="language_code">ml</string>
+    <string name="app_title">ദി കലാക്ഷേത്ര</string>
+    <string name="events_hub">ഇവന്റ്സ് ഹബ്</string>
+    <string name="logo_content_description">കലാക്ഷേത്ര ലോഗോ</string>
+    <string name="subscribers">അംഗങ്ങൾ</string>
+    <string name="events">പരിപാടികൾ</string>
+    <string name="albums">ആൽബങ്ങൾ</string>
+    <string name="next_registered_event">നിങ്ങളുടെ അടുത്ത പരിപാടി</string>
+    <string name="live_stream">ലൈവ് സ്ട്രീം</string>
+    <string name="status_live">ലൈവ്</string>
+    <string name="about_us_title">ഞങ്ങളെക്കുറിച്ച്</string>
+    <string name="our_mission_title">ഞങ്ങളുടെ ലക്ഷ്യം</string>
+    <string name="our_mission_description">കലാവാസന വളർത്തുകയും വൈവിധ്യത്തെ ആദരിക്കുകയും വേദികലകളുടെ കരുത്തിലൂടെ സമൂഹങ്ങളെ ഒരുമിപ്പിക്കുകയും ചെയ്യുന്ന ഊർജ്ജസ്വലമായ ഒരു സാംസ്കാരിക കേന്ദ്രം സൃഷ്ടിക്കുക.</string>
+    <string name="not_registered_yet">നിങ്ങൾ ഇതുവരെ ഒരു പരിപാടിക്കും രജിസ്റ്റർ ചെയ്തിട്ടില്ല.</string>
+    <string name="your_slot">നിങ്ങളുടെ സമയം: %1$s</string>
+    <string name="status_line">സ്ഥിതി: %1$s</string>
+
+    <!-- ==================== feature cards ==================== -->
+    <string name="feature_music_title">സംഗീത ക്ലാസുകൾ</string>
+    <!-- Two words, not three: the card is a quarter of the screen wide and the
+         longer "കരോക്കെ പരിശീലന ബാച്ചുകൾ" needed a third line all to itself. -->
+    <string name="feature_music_subtitle">കരോക്കെ ബാച്ചുകൾ</string>
+    <string name="feature_events_title">പ്രതിവാര പരിപാടികൾ</string>
+    <string name="feature_events_subtitle">തത്സമയ അവതരണങ്ങൾ</string>
+    <string name="feature_community_title">കൂട്ടായ്മ</string>
+    <string name="feature_community_subtitle">ഞങ്ങളുടെ WhatsApp ഗ്രൂപ്പിൽ ചേരൂ</string>
+    <string name="feature_studio_title">സ്റ്റുഡിയോ ബുക്കിംഗ്</string>
+    <string name="feature_studio_subtitle">ഹാൾ വാടകയ്ക്ക്</string>
+
+    <!-- ==================== contact ==================== -->
+    <string name="contact_us">ബന്ധപ്പെടുക</string>
+    <!-- Not another word for the heading above it, which already says "contact us". -->
+    <string name="get_in_touch_with_us">വിളിക്കൂ, എഴുതൂ, അല്ലെങ്കിൽ നേരിട്ട് വരൂ</string>
+    <string name="address">വിലാസം</string>
+    <string name="Email">ഇമെയിൽ</string>
+    <string name="Phone">ഫോൺ</string>
+    <string name="tap_to_call">വിളിക്കാൻ ടാപ്പ് ചെയ്യുക</string>
+    <string name="tap_to_email">ഇമെയിൽ അയയ്ക്കാൻ ടാപ്പ് ചെയ്യുക</string>
+    <string name="tap_for_directions">വഴി കാണാൻ ടാപ്പ് ചെയ്യുക</string>
+    <string name="no_maps_app">ഈ ഫോണിൽ മാപ്സ് ആപ്പ് കണ്ടെത്തിയില്ല.</string>
+    <string name="working_hours">പ്രവൃത്തി സമയം</string>
+    <string name="business_hours">ഞായർ: രാവിലെ 10:00 - ഉച്ചയ്ക്ക് 1:00, ഉച്ചയ്ക്ക് 2:00 - വൈകിട്ട് 5:00\nചൊവ്വ, വെള്ളി: ഉച്ചയ്ക്ക് 3:00 - വൈകിട്ട് 5:00, വൈകിട്ട് 6:00 - രാത്രി 9:00\nരണ്ടാം ശനി: ഉച്ചയ്ക്ക് 2:00 - വൈകിട്ട് 5:00\nമറ്റ് സമയങ്ങളിൽ മുൻകൂട്ടി അറിയിച്ച്</string>
+    <string name="chat_with_us">ഞങ്ങളുടെ കൂട്ടായ്മയിൽ ചേരൂ</string>
+    <string name="chat_with_us_desc">ഞങ്ങളുടെ WhatsApp ഗ്രൂപ്പിൽ ചേരാൻ ടാപ്പ് ചെയ്യുക</string>
+    <string name="contact_card">ബന്ധപ്പെടാനുള്ള വിവരങ്ങൾ</string>
+
+    <!-- ==================== launch notice ==================== -->
+    <string name="beta_title">പുതുതായി പുറത്തിറക്കി</string>
+    <string name="beta_message">ഈ ആപ്പ് ഇപ്പോൾ പുറത്തിറക്കിയതേയുള്ളൂ, അതിനാൽ ചെറിയ പ്രശ്നങ്ങൾ ഉണ്ടായേക്കാം. എന്തെങ്കിലും ശരിയായി പ്രവർത്തിക്കുന്നില്ലെങ്കിൽ ഞങ്ങളെ അറിയിക്കൂ, ഞങ്ങൾ പരിഹരിക്കാം.</string>
+    <string name="beta_action">പ്രശ്നം അറിയിക്കാൻ ടാപ്പ് ചെയ്യുക</string>
+
+    <!-- ==================== events ==================== -->
+    <string name="events_registration">പരിപാടി രജിസ്ട്രേഷൻ</string>
+    <string name="events_subtitle">കലാക്ഷേത്രയുടെ പരിപാടികൾ കണ്ട് നിങ്ങളുടെ പങ്കാളിത്തം രജിസ്റ്റർ ചെയ്യൂ.</string>
+    <string name="loading_events">പരിപാടികൾ ലോഡ് ചെയ്യുന്നു…</string>
+    <string name="no_events_open">ഇപ്പോൾ രജിസ്ട്രേഷന് പരിപാടികളൊന്നും തുറന്നിട്ടില്ല.</string>
+    <string name="participation_fee">പങ്കാളിത്ത ഫീസ് ₹%1$d (GST ഉൾപ്പെടെ)</string>
+    <string name="seats_in_event">പരിപാടിയിൽ %1$d സീറ്റുകൾ</string>
+    <string name="register">രജിസ്റ്റർ ചെയ്യുക</string>
+    <string name="karaoke_batches_title">കരോക്കെ പരിശീലന ബാച്ചുകൾ</string>
+    <string name="karaoke_batches_days">എല്ലാ ചൊവ്വ, വെള്ളി ദിവസങ്ങളിലും.</string>
+    <string name="tap_to_join_membership">ചേരാനോ അംഗത്വം കൈകാര്യം ചെയ്യാനോ ടാപ്പ് ചെയ്യുക →</string>
+
+    <!-- ==================== gallery ==================== -->
+    <string name="gallery">ഗാലറി</string>
+    <string name="gallery_subtitle">ഞങ്ങളുടെ പരിപാടികളിൽ നിന്നുള്ള ചിത്രങ്ങൾ.</string>
+
+    <!-- ==================== account ==================== -->
+    <string name="full_name">പൂർണ്ണനാമം</string>
+    <string name="full_name_required">പൂർണ്ണനാമം *</string>
+    <string name="enter_full_name">നിങ്ങളുടെ പൂർണ്ണനാമം നൽകുക</string>
+    <string name="phone_number_label">ഫോൺ നമ്പർ</string>
+    <string name="email">ഇമെയിൽ</string>
+    <string name="password">പാസ്‌വേഡ്</string>
+    <string name="confirm_password">പാസ്‌വേഡ് ഉറപ്പാക്കുക</string>
+    <string name="forgot_password">പാസ്‌വേഡ് മറന്നോ?</string>
+    <string name="gender">ലിംഗം</string>
+    <string name="gender_required">ലിംഗം *</string>
+    <string name="reset_link_sent">ആ ഇമെയിലിൽ അക്കൗണ്ട് ഉണ്ടെങ്കിൽ, റീസെറ്റ് ലിങ്ക് അയച്ചിട്ടുണ്ട്. കാണുന്നില്ലെങ്കിൽ സ്പാം ഫോൾഡർ നോക്കുക.</string>
+
+    <!-- ==================== profile ==================== -->
+    <string name="profile">പ്രൊഫൈൽ</string>
+    <string name="loading_profile">പ്രൊഫൈൽ ലോഡ് ചെയ്യുന്നു…</string>
+    <string name="kalakshetra_member">കലാക്ഷേത്ര അംഗം</string>
+    <string name="account_details">അക്കൗണ്ട് വിവരങ്ങൾ</string>
+    <string name="phone">ഫോൺ</string>
+    <string name="my_bookings">എന്റെ ബുക്കിംഗുകൾ</string>
+    <string name="loading_your_bookings">നിങ്ങളുടെ ബുക്കിംഗുകൾ ലോഡ് ചെയ്യുന്നു…</string>
+    <string name="nothing_registered_yet">നിങ്ങൾ ഇതുവരെ ഒന്നിനും രജിസ്റ്റർ ചെയ്തിട്ടില്ല.</string>
+    <string name="log_out">ലോഗ് ഔട്ട്</string>
+    <string name="delete_account">അക്കൗണ്ട് ഇല്ലാതാക്കുക</string>
+    <string name="delete_account_question">അക്കൗണ്ട് ഇല്ലാതാക്കണോ?</string>
+    <string name="delete_account_detail">ഇത് നിങ്ങളുടെ പ്രൊഫൈലും ബുക്കിംഗുകളും കരോക്കെ അംഗത്വവും നീക്കം ചെയ്യും, നിങ്ങൾ എടുത്തിരുന്ന സീറ്റ് തിരികെ നൽകും. ഇത് പിന്നീട് പഴയപടിയാക്കാൻ കഴിയില്ല. നടത്തിയ പണമിടപാടുകളുടെ രേഖകൾ നികുതി ആവശ്യങ്ങൾക്കായി സൂക്ഷിക്കും.</string>
+    <string name="confirm_your_password">നിങ്ങളുടെ പാസ്‌വേഡ് ഉറപ്പാക്കുക</string>
+    <string name="keep_it">വേണ്ട</string>
+    <string name="delete">ഇല്ലാതാക്കുക</string>
+    <string name="deleting">ഇല്ലാതാക്കുന്നു…</string>
+
+    <!-- ==================== studio booking ==================== -->
+    <string name="studio_booking">സ്റ്റുഡിയോ ബുക്കിംഗ്</string>
+    <string name="studio_subtitle">നിങ്ങളുടെ പരിപാടിക്ക് ഹാൾ ബുക്ക് ചെയ്യൂ. നിരക്കിൽ ഹാൾ, സൗണ്ട് സിസ്റ്റം, എ.സി. എന്നിവ ഉൾപ്പെടുന്നു.</string>
+    <string name="loading_rates">നിരക്കുകൾ ലോഡ് ചെയ്യുന്നു…</string>
+    <string name="organization_name_required">സ്ഥാപനം / പേര് *</string>
+    <string name="enter_name">പേര് നൽകുക</string>
+    <string name="contact_required">ബന്ധപ്പെടാൻ *</string>
+    <string name="phone_number_hint">ഫോൺ നമ്പർ</string>
+    <string name="email_address_hint">ഇമെയിൽ വിലാസം</string>
+    <string name="event_type_required">പരിപാടിയുടെ തരം *</string>
+    <string name="event_type_hint">ഉദാ. കച്ചേരി, ശിൽപ്പശാല, യോഗം</string>
+    <string name="event_date_required">പരിപാടിയുടെ തീയതി *</string>
+    <string name="full_day_booking">മുഴുവൻ ദിവസത്തെ ബുക്കിംഗ് (₹%1$d)</string>
+    <string name="duration_hours_required">എത്ര മണിക്കൂർ *</string>
+    <string name="duration_hint">ഉദാ. 4</string>
+    <string name="full_day_cheaper">%1$d മണിക്കൂറിന് മുഴുവൻ ദിവസമാണ് ലാഭം. ₹%2$d നൽകാൻ മുഴുവൻ ദിവസം തിരഞ്ഞെടുക്കുക.</string>
+    <string name="add_ons">അധിക സേവനങ്ങൾ</string>
+    <string name="video_recording">വീഡിയോ റെക്കോർഡിംഗ്</string>
+    <string name="video_recording_plus">വീഡിയോ റെക്കോർഡിംഗ് (+₹%1$d)</string>
+    <string name="youtube_live">YouTube ലൈവ്</string>
+    <string name="facebook_live">Facebook ലൈവ്</string>
+    <string name="live_streaming_rates">ലൈവ് സ്ട്രീമിംഗ് ഒരു പ്ലാറ്റ്ഫോമിന് ₹%1$d, രണ്ടിനും കൂടി ₹%2$d.</string>
+    <string name="estimate">ഏകദേശ തുക</string>
+    <string name="hall_full_day">ഹാൾ (മുഴുവൻ ദിവസം)</string>
+    <string name="hall_hours">ഹാൾ (%1$d മണിക്കൂർ)</string>
+    <string name="live_stream_both">ലൈവ് സ്ട്രീം (YouTube + Facebook)</string>
+    <string name="live_stream_youtube">ലൈവ് സ്ട്രീം (YouTube)</string>
+    <string name="live_stream_facebook">ലൈവ് സ്ട്രീം (Facebook)</string>
+    <string name="request_sent">അപേക്ഷ അയച്ചു</string>
+    <string name="request_sent_detail">നിങ്ങൾ പറഞ്ഞ തീയതിയിൽ ഹാൾ ഒഴിവുണ്ടോ എന്ന് പരിശോധിച്ച് ഉറപ്പാക്കാനും പണമടയ്ക്കൽ ക്രമീകരിക്കാനും ഞങ്ങൾ വിളിക്കും. ഇതുവരെ ഒന്നും ഈടാക്കിയിട്ടില്ല.</string>
+    <string name="request_studio_booking">സ്റ്റുഡിയോ ബുക്കിംഗ് അപേക്ഷിക്കുക</string>
+    <string name="sending_request">അപേക്ഷ അയയ്ക്കുന്നു…</string>
+
+    <!-- ==================== karaoke membership ==================== -->
+    <string name="join_a_batch">ഒരു ബാച്ചിൽ ചേരുക</string>
+    <string name="select_batch_required">ബാച്ച് തിരഞ്ഞെടുക്കുക *</string>
+    <string name="choose_a_batch">ഒരു ബാച്ച് തിരഞ്ഞെടുക്കൂ</string>
+    <string name="limit_members">പരമാവധി %1$d അംഗങ്ങൾ</string>
+    <string name="loading_membership">അംഗത്വം ലോഡ് ചെയ്യുന്നു…</string>
+    <string name="batch">ബാച്ച്</string>
+    <string name="admission_fee">പ്രവേശന ഫീസ്</string>
+    <string name="admission_fee_one_time">പ്രവേശന ഫീസ് (ഒറ്റത്തവണ)</string>
+    <string name="admission_fee_included">₹%1$d ഉൾപ്പെടെ</string>
+    <string name="one_time_admission_fee">ഒറ്റത്തവണ പ്രവേശന ഫീസ്</string>
+    <string name="first_month">ആദ്യ മാസം</string>
+    <string name="first_month_covered">GST (%1$d%%) ₹%2$d ഉൾപ്പെടെ. നിങ്ങളുടെ ആദ്യ മാസം ഇതിൽ ഉൾപ്പെടും; അതിനുശേഷം എല്ലാ മാസവും ₹%3$d അടയ്ക്കണം.</string>
+    <string name="last_payment">അവസാനം അടച്ചത്</string>
+    <string name="next_payment_due">അടുത്ത തവണ അടയ്ക്കേണ്ടത്</string>
+    <string name="monthly_fee_incl_gst">മാസ ഫീസ് (GST ഉൾപ്പെടെ)</string>
+    <string name="submit_payment">പണം അടയ്ക്കുക</string>
+    <string name="submit_monthly_payment">മാസ ഫീസ് അടയ്ക്കുക</string>
+    <string name="submitting">അയയ്ക്കുന്നു…</string>
+    <string name="saving">സൂക്ഷിക്കുന്നു…</string>
+    <string name="payment_not_completed">പണമടയ്ക്കൽ പൂർത്തിയായില്ല</string>
+    <string name="payment_not_completed_joining">പണമടയ്ക്കൽ പൂർത്തിയാകാത്തതിനാൽ നിങ്ങളുടെ അംഗത്വം ഇനിയും സജീവമായിട്ടില്ല. ഇവിടെ നിന്ന് പൂർത്തിയാക്കാം.</string>
+    <string name="payment_not_completed_monthly">ഈ മാസത്തെ ഫീസ് ഇനിയും അടച്ചിട്ടില്ല. ഇവിടെ നിന്ന് പൂർത്തിയാക്കാം.</string>
+
+    <!-- ==================== event registration ==================== -->
+    <string name="event_participation">%1$s പങ്കാളിത്തം</string>
+    <string name="preferred_event_date_required">താൽപ്പര്യമുള്ള തീയതി *</string>
+    <string name="whatsapp_number_required">WhatsApp നമ്പർ *</string>
+    <string name="select_time_slot_required">സമയം തിരഞ്ഞെടുക്കുക *</string>
+    <string name="registering_for">രജിസ്റ്റർ ചെയ്യുന്നത്</string>
+    <string name="program">പരിപാടി</string>
+    <string name="name">പേര്</string>
+    <string name="payment_date_caps">പണമടച്ച തീയതി</string>
+    <string name="total_paid_caps">ആകെ അടച്ചത്</string>
+    <string name="confirm_registration">രജിസ്ട്രേഷൻ ഉറപ്പാക്കുക</string>
+    <string name="registered_for_this_slot">ഈ സമയത്തേക്ക് നിങ്ങൾ രജിസ്റ്റർ ചെയ്തിട്ടുണ്ട്</string>
+    <string name="seats_available_of">%2$d സീറ്റുകളിൽ %1$d എണ്ണം ഒഴിവുണ്ട്</string>
+    <string name="already_registered">നേരത്തെ രജിസ്റ്റർ ചെയ്തു</string>
+    <string name="registration_confirmed">രജിസ്ട്രേഷൻ ഉറപ്പായി</string>
+    <string name="place_held">സ്ഥാനം മാറ്റിവച്ചു</string>
+    <string name="already_registered_detail">ഈ സമയത്തേക്ക് നിങ്ങൾ നേരത്തെ രജിസ്റ്റർ ചെയ്തിട്ടുണ്ട്. ഈ പരിപാടിക്കുശേഷം അടുത്തതിന് ബുക്ക് ചെയ്യാം.</string>
+    <string name="payment_received_detail">പണം ലഭിച്ചു. നിങ്ങളുടെ സ്ഥാനം ഉറപ്പായി.</string>
+    <string name="place_held_detail">നിങ്ങളുടെ സ്ഥാനം മാറ്റിവച്ചിട്ടുണ്ട്. പണമടച്ചാൽ ഉറപ്പാകും.</string>
+    <string name="registration_submitted">രജിസ്ട്രേഷൻ അയച്ചു</string>
+    <string name="complimentary_note">* വൈകുന്നേരത്തെ ചായയും ലഘുഭക്ഷണവും സൗജന്യമാണ്</string>
+
+    <!-- ==================== shared labels ==================== -->
+    <string name="ok">ശരി</string>
+    <string name="cancel">റദ്ദാക്കുക</string>
+    <string name="done">പൂർത്തിയായി</string>
+    <string name="back">← തിരികെ</string>
+    <string name="select_date">തീയതി തിരഞ്ഞെടുക്കുക</string>
+    <string name="event_date">പരിപാടിയുടെ തീയതി</string>
+    <string name="event_type">പരിപാടിയുടെ തരം</string>
+    <string name="payment_date">പണമടച്ച തീയതി</string>
+    <string name="payment_details">പണമിടപാട് വിവരങ്ങൾ</string>
+    <string name="amount">തുക</string>
+    <string name="amount_payable">അടയ്ക്കേണ്ട തുക</string>
+    <string name="amount_due">അടയ്ക്കാനുള്ള തുക</string>
+    <string name="total_amount">ആകെ തുക</string>
+    <string name="total_paid">ആകെ അടച്ചത്</string>
+    <string name="status">സ്ഥിതി</string>
+    <string name="awaiting_payment">പണമടയ്ക്കൽ കാത്തിരിക്കുന്നു</string>
+    <string name="pay_now">ഇപ്പോൾ അടയ്ക്കുക</string>
+    <string name="pay_amount">₹%1$d അടയ്ക്കുക</string>
+    <string name="opening_payment">പണമടയ്ക്കൽ തുറക്കുന്നു…</string>
+    <string name="includes">ഉൾപ്പെടുന്നത്</string>
+    <string name="duration">ദൈർഘ്യം</string>
+    <string name="full_day">മുഴുവൻ ദിവസം</string>
+    <string name="hours_short">%1$d മണിക്കൂർ</string>
+    <string name="slot">സമയം</string>
+    <string name="whatsapp">WhatsApp</string>
+    <string name="includes_gst_of">GST (%1$d%%) ₹%2$d ഉൾപ്പെടെ</string>
+    <string name="all_rates_include_gst">എല്ലാ നിരക്കുകളിലും GST (%1$d%%) ₹%2$d ഉൾപ്പെടുന്നു</string>
+    <string name="not_live_now">ഞങ്ങൾ ഇപ്പോൾ ലൈവ് അല്ല</string>
+    <string name="not_live_now_detail">ആർക്കും പാടാം എല്ലാ ഞായറാഴ്ചയും സ്ട്രീം ചെയ്യുന്നു. ഞങ്ങളുടെ YouTube ചാനൽ തുറക്കാൻ ടാപ്പ് ചെയ്യുക.</string>
+
+    <!-- ==================== errors ==================== -->
+    <string name="error_enter_phone">നിങ്ങളുടെ ഫോൺ നമ്പർ നൽകുക</string>
+    <string name="error_phone_length">ഇന്ത്യൻ മൊബൈൽ നമ്പർ 10 അക്കമാണ്</string>
+    <string name="error_phone_prefix">ഇന്ത്യൻ മൊബൈൽ നമ്പർ 6, 7, 8 അല്ലെങ്കിൽ 9 എന്നിവയിൽ തുടങ്ങണം</string>
+    <string name="error_enter_email">നിങ്ങളുടെ ഇമെയിൽ വിലാസം നൽകുക</string>
+    <string name="error_email_invalid">ശരിയായ ഇമെയിൽ വിലാസം നൽകുക</string>
+    <string name="error_email_disposable">താൽക്കാലികമല്ലാത്ത, സ്ഥിരമായ ഇമെയിൽ വിലാസം നൽകുക</string>
+    <string name="error_fill_all_fields">എല്ലാ വിവരങ്ങളും പൂരിപ്പിക്കുക</string>
+    <string name="error_select_gender">നിങ്ങളുടെ ലിംഗം തിരഞ്ഞെടുക്കുക</string>
+    <string name="error_passwords_differ">പാസ്‌വേഡുകൾ യോജിക്കുന്നില്ല</string>
+    <string name="error_enter_email_password">ഇമെയിലും പാസ്‌വേഡും നൽകുക</string>
+    <string name="error_password_short">പാസ്‌വേഡിൽ കുറഞ്ഞത് 6 അക്ഷരങ്ങൾ വേണം</string>
+    <string name="error_select_event_date">പരിപാടിയുടെ തീയതി തിരഞ്ഞെടുക്കുക</string>
+    <string name="error_date_passed">കഴിഞ്ഞുപോകാത്ത ഒരു തീയതി തിരഞ്ഞെടുക്കുക</string>
+    <string name="error_enter_name">നിങ്ങളുടെ പൂർണ്ണനാമം നൽകുക</string>
+    <string name="error_enter_organization">സ്ഥാപനത്തിന്റെ പേരോ നിങ്ങളുടെ പേരോ നൽകുക</string>
+    <string name="error_valid_contact">ശരിയായ ഫോൺ നമ്പർ നൽകുക</string>
+    <string name="error_enter_event_type">പരിപാടിയുടെ തരം നൽകുക</string>
+    <string name="error_enter_duration">എത്ര മണിക്കൂർ എന്ന് നൽകുക</string>
+    <string name="error_valid_whatsapp">ശരിയായ WhatsApp നമ്പർ നൽകുക</string>
+    <string name="error_select_slot">ഒരു സമയം തിരഞ്ഞെടുക്കുക</string>
+    <string name="error_select_batch">ഒരു ബാച്ച് തിരഞ്ഞെടുക്കുക</string>
+    <string name="error_pink_batch_ladies">പിങ്ക് ബാച്ച് സ്ത്രീകൾക്ക് മാത്രമുള്ളതാണ്</string>
+    <string name="error_enter_password">നിങ്ങളുടെ പാസ്‌വേഡ് നൽകുക</string>
+    <string name="error_user_not_found">നിങ്ങളുടെ പ്രൊഫൈൽ ലോഡ് ചെയ്യാനായില്ല. വീണ്ടും ലോഗിൻ ചെയ്യുക.</string>
+
+    <!-- ==================== failures ==================== -->
+    <string name="error_generic">എന്തോ കുഴപ്പം സംഭവിച്ചു. വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="error_no_connection">ഇന്റർനെറ്റ് കണക്ഷൻ ഇല്ല. നെറ്റ്‌വർക്ക് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="error_timed_out">ഇതിന് വളരെ സമയമെടുത്തു. വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="error_bad_sign_in">ഇമെയിലോ പാസ്‌വേഡോ തെറ്റാണ്.</string>
+    <string name="error_email_looks_wrong">ആ ഇമെയിൽ വിലാസം ശരിയാണെന്ന് തോന്നുന്നില്ല.</string>
+    <string name="error_account_disabled">ഈ അക്കൗണ്ട് പ്രവർത്തനരഹിതമാക്കിയിരിക്കുന്നു. ഞങ്ങളുമായി ബന്ധപ്പെടുക.</string>
+    <string name="error_email_in_use">ഈ ഇമെയിലിൽ ഇതിനകം ഒരു അക്കൗണ്ട് ഉണ്ട്. ലോഗിൻ ചെയ്യാൻ ശ്രമിക്കുക.</string>
+    <string name="error_weak_password">കുറഞ്ഞത് 6 അക്ഷരങ്ങളുള്ള പാസ്‌വേഡ് തിരഞ്ഞെടുക്കുക.</string>
+    <string name="error_too_many_attempts">വളരെയധികം ശ്രമങ്ങൾ. കുറച്ച് മിനിറ്റ് കാത്തിരുന്ന് വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="error_needs_recent_login">അത് ചെയ്യാൻ ലോഗ് ഔട്ട് ചെയ്ത് വീണ്ടും ലോഗിൻ ചെയ്യുക.</string>
+    <string name="error_signin_unavailable">ഇപ്പോൾ ലോഗിൻ ചെയ്യാൻ കഴിയില്ല. ഞങ്ങളുമായി ബന്ധപ്പെടുക.</string>
+    <string name="error_permission_denied">ഇത് സൂക്ഷിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക, തുടര്ന്നാൽ ഞങ്ങളെ ബന്ധപ്പെടുക.</string>
+    <string name="error_not_found">അത് ഇനി ലഭ്യമല്ല.</string>
+    <string name="error_already_exists">അത് ഇതിനകം എടുത്തിട്ടുണ്ട്.</string>
+    <string name="error_log_in_again">വീണ്ടും ലോഗിൻ ചെയ്യുക.</string>
+    <string name="error_busy">ഇപ്പോൾ തിരക്കാണ്. അൽപ്പം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="error_did_not_finish">അത് പൂർത്തിയായില്ല. വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="error_could_not_connect">ബന്ധപ്പെടാനായില്ല. ഇന്റർനെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="error_rates_unavailable">നിരക്കുകൾ ഇപ്പോൾ ലഭ്യമല്ല. അൽപ്പം കഴിഞ്ഞ് ശ്രമിക്കുക.</string>
+    <string name="error_payments_unavailable">പണമടയ്ക്കൽ ഇപ്പോൾ ലഭ്യമല്ല. ഞങ്ങളുമായി ബന്ധപ്പെടുക.</string>
+    <string name="error_payment_no_response">പണമിടപാട് സേവനം പ്രതികരിച്ചില്ല. വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="error_deletion_failed">നിങ്ങളുടെ അക്കൗണ്ട് ഇപ്പോൾ ഇല്ലാതാക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ ഞങ്ങൾക്ക് ഇമെയിൽ അയച്ചാൽ ഞങ്ങൾ ചെയ്തുതരാം.</string>
+    <string name="error_not_signed_in">നിങ്ങൾ ലോഗിൻ ചെയ്തിട്ടില്ല.</string>
+
+    <!-- ==================== navigation ==================== -->
+    <string name="nav_home">ഹോം</string>
+    <!--
+      The bottom bar gives each label a fifth of the screen. These are the short
+      forms; the full names are on the screens themselves (title in Screen.kt):
+      "പരിപാടി രജിസ്ട്രേഷൻ" for events and "ബന്ധപ്പെടുക" for contact.
+    -->
+    <string name="nav_events">പരിപാടി</string>
+    <string name="nav_gallery">ഗാലറി</string>
+    <string name="nav_studio">സ്റ്റുഡിയോ</string>
+    <string name="nav_contact">വിലാസം</string>
+    <string name="nav_profile">പ്രൊഫൈൽ</string>
+    <string name="home">ഹോം</string>
+
+    <!-- ==================== previously missed ==================== -->
+    <string name="about_us_description">കലാക്ഷേത്രയിലേക്ക് സ്വാഗതം, കലാ സാംസ്കാരിക പ്രവർത്തനങ്ങളുടെ ഒരു പ്രമുഖ കേന്ദ്രം. പരമ്പരാഗതവും ആധുനികവുമായ വേദികലകളെ വിവിധ പരിപാടികളിലൂടെ സംരക്ഷിക്കാനും പ്രോത്സാഹിപ്പിക്കാനും ഞങ്ങൾ പ്രതിജ്ഞാബദ്ധരാണ്.</string>
+    <string name="day">ദിവസം</string>
+
+    <string name="error_must_be_logged_in">നിങ്ങൾ ലോഗിൻ ചെയ്തിരിക്കണം.</string>
+    <string name="error_already_registered_slot">ഈ സമയത്തേക്ക് നിങ്ങൾ നേരത്തെ രജിസ്റ്റർ ചെയ്തിട്ടുണ്ട്.</string>
+    <string name="error_slot_full">ഈ സമയത്ത് ഒഴിവില്ല. മറ്റൊന്ന് തിരഞ്ഞെടുക്കുക.</string>
+    <string name="error_no_places_for_category">ഈ സമയത്ത് നിങ്ങളുടെ വിഭാഗത്തിൽ ഒഴിവില്ല.</string>
+    <string name="error_deletion_failed_short">നിങ്ങളുടെ അക്കൗണ്ട് ഇല്ലാതാക്കാനായില്ല.</string>
+    <string name="error_save_profile_failed">നിങ്ങളുടെ അക്കൗണ്ട് പൂർത്തിയാക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="error_start_payment">പണമടയ്ക്കൽ ആരംഭിക്കാനായില്ല.</string>
+    <string name="error_verify_payment">പണമിടപാട് സ്ഥിരീകരിക്കാനായില്ല.</string>
+    <string name="error_payment_pending_note">പണമിടപാട് സ്ഥിരീകരിക്കാനായില്ല. പണം കുറഞ്ഞിട്ടുണ്ടെങ്കിൽ അത് ഉടൻ ശരിയാക്കും.</string>
+    <string name="error_open_payment">പണമടയ്ക്കൽ തുറക്കാനായില്ല.</string>
+    <string name="error_load_photos">ചിത്രങ്ങൾ ലോഡ് ചെയ്യാനായില്ല.</string>
+    <string name="error_no_drive_folder">ഈ ആൽബത്തിൽ ഇതുവരെ ചിത്രങ്ങളില്ല.</string>
+
+    <string name="batch_general">ജനറൽ ബാച്ച്</string>
+    <string name="batch_pink">പിങ്ക് ബാച്ച് (സ്ത്രീകൾക്ക് മാത്രം)</string>
+    <string name="batch_days_tue_fri">എല്ലാ ചൊവ്വ, വെള്ളി ദിവസങ്ങളിലും</string>
+    <string name="karaoke_membership">കരോക്കെ അംഗത്വം</string>
+
+    <string name="select_batch">ബാച്ച് തിരഞ്ഞെടുക്കുക</string>
+
+    <string name="category_live_stream">ലൈവ് സ്ട്രീം</string>
+    <string name="category_weekly">ആഴ്ചതോറും</string>
+    <string name="category_monthly">മാസംതോറും</string>
+    <string name="category_special">പ്രത്യേകം</string>
+    <string name="category_interview">അഭിമുഖം</string>
+
+    <string name="admission_plus_monthly">₹%1$d പ്രവേശനം + ₹%2$d പ്രതിമാസം</string>
+    <string name="tap_to_see_fees">ഫീസ് കാണാൻ ടാപ്പ് ചെയ്യുക</string>
+
+    <string name="expand">വിശദാംശങ്ങൾ കാണുക</string>
+    <string name="collapse">വിശദാംശങ്ങൾ മറയ്ക്കുക</string>
+
+    <!-- ==================== the rest of the sweep ==================== -->
+    <string name="payment_cancelled">പണമടയ്ക്കൽ റദ്ദാക്കി.</string>
+    <string name="error_payment_network">പണമടയ്ക്കൽ സമയത്ത് നെറ്റ്വർക്ക് പ്രശ്നം. വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="error_payment_failed">പണമടയ്ക്കൽ പരാജയപ്പെട്ടു.</string>
+
+    <string name="booking_status_requested">അംഗീകാരത്തിനായി കാത്തിരിക്കുന്നു</string>
+    <string name="booking_status_approved">അംഗീകരിച്ചു</string>
+    <string name="booking_status_pending">കാത്തിരിക്കുന്നു</string>
+    <string name="booking_status_confirmed">സ്ഥിരീകരിച്ചു</string>
+    <string name="booking_status_cancelled">റദ്ദാക്കി</string>
+
+    <string name="switch_to_light_mode">ലൈറ്റ് മോഡിലേക്ക് മാറ്റുക</string>
+    <string name="switch_to_dark_mode">ഡാർക്ക് മോഡിലേക്ക് മാറ്റുക</string>
+    <string name="language_system">ഫോൺ ക്രമീകരണം</string>
+
+    <string name="no_email_app">ഇമെയിൽ ആപ്പ് കണ്ടെത്തിയില്ല. %1$s എന്ന വിലാസത്തിലേക്ക് എഴുതുക.</string>
+    <string name="could_not_open_whatsapp">ഈ ഫോണിൽ WhatsApp തുറക്കാനായില്ല.</string>
+
+    <string name="loading_albums">ആൽബങ്ങൾ ലോഡ് ചെയ്യുന്നു…</string>
+    <string name="no_albums_yet">ഇതുവരെ ആൽബങ്ങളില്ല.</string>
+    <string name="loading_photos">ചിത്രങ്ങൾ ലോഡ് ചെയ്യുന്നു…</string>
+    <string name="no_photos_yet">ഈ ആൽബത്തിൽ ഇതുവരെ ചിത്രങ്ങളില്ല.</string>
+    <string name="error_photos_not_set_up">ചിത്രങ്ങൾ ഇപ്പോൾ ലഭ്യമല്ല. ഞങ്ങളെ ബന്ധപ്പെടുക.</string>
+    <string name="error_album_not_found">ഈ ആൽബം കണ്ടെത്താനായില്ല.</string>
+    <string name="error_photos_not_shared">ഈ ചിത്രങ്ങൾ ഇതുവരെ പങ്കുവെച്ചിട്ടില്ല. ഞങ്ങളെ ബന്ധപ്പെടുക.</string>
+
+    <string name="sending">അയയ്ക്കുന്നു…</string>
+
+    <string name="create_account">അക്കൗണ്ട് ഉണ്ടാക്കുക</string>
+    <string name="login">ലോഗിൻ</string>
+    <string name="signup_subtitle">പരിപാടികൾ ബുക്ക് ചെയ്യാനും അപേക്ഷകൾ കാണാനും അക്കൗണ്ട് ഉണ്ടാക്കൂ.</string>
+    <string name="login_subtitle">പരിപാടികൾ ബുക്ക് ചെയ്യാൻ ലോഗിൻ ചെയ്യൂ.</string>
+    <string name="please_wait">കാത്തിരിക്കൂ…</string>
+    <string name="sign_up">സൈൻ അപ്പ്</string>
+    <string name="already_have_an_account">അക്കൗണ്ട് ഉണ്ടോ? ലോഗിൻ ചെയ്യൂ</string>
+    <string name="new_user_create_account">പുതിയ ആളാണോ? അക്കൗണ്ട് ഉണ്ടാക്കൂ</string>
+
+    <string name="paid">അടച്ചു</string>
+    <string name="not_paid">അടച്ചിട്ടില്ല</string>
+    <string name="days_remaining">ബാക്കിയുള്ള ദിവസങ്ങൾ</string>
+    <string name="days_overdue">കഴിഞ്ഞ ദിവസങ്ങൾ</string>
+    <string name="membership_lapsed_detail">നിങ്ങളുടെ അംഗത്വം റദ്ദായി, സീറ്റ് നഷ്ടപ്പെടാം. വീണ്ടും ചേരാൻ ഞങ്ങളെ ബന്ധപ്പെടുക.</string>
+    <string name="pay_within_grace">സീറ്റ് നിലനിർത്താൻ അവസാന തീയതി കഴിഞ്ഞ് %1$d ദിവസത്തിനകം പണം അടയ്ക്കുക.</string>
+    <string name="membership_status_active">സജീവം</string>
+    <string name="membership_status_payment_due">പണം അടയ്ക്കാനുണ്ട്</string>
+    <string name="membership_status_lapsed">റദ്ദായി</string>
+    <string name="membership_status_admission_due">പ്രവേശന ഫീസ് അടയ്ക്കാനുണ്ട്</string>
+    <string name="membership_status_not_member">അംഗമല്ല</string>
+
+    <string name="not_available">ലഭ്യമല്ല</string>
+    <string name="karaoke_monthly_fee">കരോക്കെ പ്രതിമാസ ഫീസ്</string>
+
+    <!-- ==================== social ====================
+      follow_us is translated; the two brand names are not, because that is how
+      people write them in Malayalam too. facebook_page_url is a URL.
+    -->
+    <string name="follow_us">ഞങ്ങളെ പിന്തുടരൂ</string>
+    <string name="could_not_open_link">ഈ ഫോണിൽ ആ ലിങ്ക് തുറക്കാനായില്ല.</string>
+
+    <!-- ==================== reminders ==================== -->
+    <string name="notif_channel_events">പരിപാടി ഓർമ്മപ്പെടുത്തലുകൾ</string>
+    <string name="notif_channel_payments">പണമടയ്ക്കൽ ഓർമ്മപ്പെടുത്തലുകൾ</string>
+    <string name="notif_event_today">%1$s ഇന്നാണ്</string>
+    <string name="notif_event_today_detail">നിങ്ങളുടെ രജിസ്ട്രേഷൻ സ്ഥിരീകരിച്ചിട്ടുണ്ട്. അവിടെ കാണാം.</string>
+    <string name="notif_live_now">%1$s ഇപ്പോൾ തുടങ്ങുന്നു</string>
+    <string name="notif_live_now_detail">ഞങ്ങൾ ലൈവിലാണ്. കാണാൻ ആപ്പ് തുറക്കുക.</string>
+    <string name="notif_payment_due">കരോക്കെ ഫീസ് അടയ്ക്കാറായി</string>
+    <string name="notif_payment_due_detail">നിങ്ങളുടെ ₹%1$d പ്രതിമാസ ഫീസ് ഏതാനും ദിവസങ്ങൾക്കുള്ളിൽ അടയ്ക്കണം. സീറ്റ് നിലനിർത്താൻ പ്രൊഫൈലിൽ നിന്ന് അടയ്ക്കുക.</string>
+
+    <!-- ==================== seats and gender ==================== -->
+    <string name="male">പുരുഷൻ</string>
+    <string name="female">സ്ത്രീ</string>
+    <string name="slot_open">ഒഴിവുണ്ട്</string>
+    <string name="slot_full">നിറഞ്ഞു</string>
+    <string name="seats_men_women">പുരുഷന്മാർ %2$d-ൽ %1$d · സ്ത്രീകൾ %4$d-ൽ %3$d</string>
+    <string name="close">അടയ്ക്കുക</string>
+    <string name="member">അംഗം</string>
+    <string name="seats_remaining">ബാക്കിയുള്ള സീറ്റുകൾ</string>
+</resources>

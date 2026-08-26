@@ -16,6 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.kalakshetra.data.model.Pricing
+import androidx.compose.ui.res.stringResource
+import com.example.kalakshetra.R
 
 /**
  * Payment breakdown for a booking.
@@ -50,23 +52,29 @@ fun PaymentSummaryCard(
             text = title,
             color = MaterialTheme.colorScheme.primary,
             fontSize = 18.sp,
+            lineHeight = 25.sp,
             fontWeight = FontWeight.Bold
         )
 
         AmountRow(label = label, amount = totalAmount, emphasised = true)
 
         Text(
-            text = "Includes GST (${Pricing.GST_PERCENT}%) of " +
-                "₹${Pricing.gstComponentOf(totalAmount)}",
+            text = stringResource(
+                R.string.includes_gst_of,
+                Pricing.GST_PERCENT,
+                Pricing.gstComponentOf(totalAmount)
+            ),
             color = MaterialTheme.colorScheme.secondary,
-            fontSize = 12.sp
+            fontSize = 12.sp,
+            lineHeight = 17.sp,
         )
 
         if (footnote.isNotEmpty()) {
             Text(
                 text = footnote,
                 color = MaterialTheme.colorScheme.secondary,
-                fontSize = 12.sp
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
             )
         }
     }
@@ -94,7 +102,7 @@ fun AmountRow(
         )
 
         Text(
-            text = "₹$amount",
+            text = stringResource(R.string.rupees, amount),
             color = MaterialTheme.colorScheme.primary,
             fontSize = if (emphasised) 16.sp else 14.sp,
             fontWeight = if (emphasised) FontWeight.Bold else FontWeight.Medium

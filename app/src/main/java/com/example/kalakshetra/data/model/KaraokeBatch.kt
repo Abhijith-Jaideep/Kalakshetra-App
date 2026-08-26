@@ -1,5 +1,8 @@
 package com.example.kalakshetra.data.model
 
+import androidx.annotation.StringRes
+import com.example.kalakshetra.R
+
 /**
  * A karaoke practice batch. Members join a batch and pay monthly, so this is a
  * membership rather than a one-off registration.
@@ -9,9 +12,15 @@ package com.example.kalakshetra.data.model
  */
 data class KaraokeBatch(
     val id: String = "",
+    /**
+     * The English name, stored on a booking so the owner's sheet reads consistently
+     * whatever language the member happened to be using. Never shown on screen --
+     * [nameRes] is what the app displays.
+     */
     val name: String = "",
+    @StringRes val nameRes: Int = 0,
     val timing: String = "",
-    val days: String = "",
+    @StringRes val daysRes: Int = 0,
     val limit: Int = 0,
     val memberCount: Int = 0,
     /** Pink batch is ladies only. */
@@ -42,16 +51,19 @@ object KaraokeBatches {
         KaraokeBatch(
             id = KaraokeBatchType.GENERAL,
             name = "General Batch",
+            nameRes = R.string.batch_general,
+            // Clock times are digits either way, so they stay as they are.
             timing = "6:00 PM - 9:00 PM",
-            days = "Every Tuesday and Friday",
+            daysRes = R.string.batch_days_tue_fri,
             limit = MEMBER_LIMIT_PER_BATCH,
             ladiesOnly = false
         ),
         KaraokeBatch(
             id = KaraokeBatchType.PINK,
             name = "Pink Batch (Ladies Only)",
+            nameRes = R.string.batch_pink,
             timing = "3:00 PM - 5:00 PM",
-            days = "Every Tuesday and Friday",
+            daysRes = R.string.batch_days_tue_fri,
             limit = MEMBER_LIMIT_PER_BATCH,
             ladiesOnly = true
         )

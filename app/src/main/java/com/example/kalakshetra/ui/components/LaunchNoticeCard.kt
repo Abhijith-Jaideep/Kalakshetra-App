@@ -68,7 +68,7 @@ fun LaunchNoticeCard(modifier: Modifier = Modifier) {
                 } catch (exception: ActivityNotFoundException) {
                     Toast.makeText(
                         context,
-                        "No email app found. Write to $address",
+                        context.getString(R.string.no_email_app, address),
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -90,6 +90,7 @@ fun LaunchNoticeCard(modifier: Modifier = Modifier) {
                 text = stringResource(R.string.beta_title),
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 16.sp,
+                lineHeight = 22.sp,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -97,13 +98,15 @@ fun LaunchNoticeCard(modifier: Modifier = Modifier) {
         Text(
             text = stringResource(R.string.beta_message),
             color = MaterialTheme.colorScheme.secondary,
-            fontSize = 13.sp
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
         )
 
         Text(
             text = stringResource(R.string.beta_action),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 13.sp,
+            lineHeight = 18.sp,
             fontWeight = FontWeight.Bold
         )
     }

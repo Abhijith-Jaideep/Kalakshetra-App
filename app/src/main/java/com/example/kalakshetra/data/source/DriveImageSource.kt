@@ -8,6 +8,8 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import com.example.kalakshetra.R
+import com.example.kalakshetra.data.model.AppStrings
 
 /**
  * Lists the images in a public Google Drive folder.
@@ -29,12 +31,12 @@ object DriveImageSource {
 
         if (apiKey.isBlank()) {
             throw DriveException(
-                "Google Drive is not set up yet. Add driveApiKey to local.properties."
+                AppStrings.get(R.string.error_photos_not_set_up)
             )
         }
 
         if (folderId.isBlank()) {
-            throw DriveException("This album has no Drive folder linked.")
+            throw DriveException(AppStrings.get(R.string.error_no_drive_folder))
         }
 
         val query = URLEncoder.encode("'$folderId' in parents and trashed = false", "UTF-8")
@@ -92,12 +94,11 @@ object DriveImageSource {
 
     private fun driveErrorMessage(responseCode: Int, detail: String): String = when (responseCode) {
         HttpURLConnection.HTTP_NOT_FOUND ->
-            "Album folder not found. Check the folder id in Firestore."
+            AppStrings.get(R.string.error_album_not_found)
 
         HttpURLConnection.HTTP_FORBIDDEN ->
-            "Drive refused the request. Check the folder is shared with " +
-                "\"Anyone with the link\" and the API key allows the Drive API."
+            AppStrings.get(R.string.error_photos_not_shared)
 
-        else -> "Could not load photos (error $responseCode). $detail".trim()
+        else -> AppStrings.get(R.string.error_load_photos)
     }
 }

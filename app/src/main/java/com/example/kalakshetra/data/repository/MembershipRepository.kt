@@ -9,6 +9,8 @@ import com.example.kalakshetra.data.model.Pricing
 import com.example.kalakshetra.data.model.User
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.example.kalakshetra.R
+import com.example.kalakshetra.data.model.AppStrings
 
 /**
  * Karaoke batch membership.
@@ -99,7 +101,7 @@ class MembershipRepository {
         val uid = auth.currentUser?.uid
 
         if (uid == null) {
-            onError("You must be logged in")
+            onError(AppStrings.get(R.string.error_must_be_logged_in))
             return
         }
 
@@ -144,7 +146,7 @@ class MembershipRepository {
         val uid = auth.currentUser?.uid
 
         if (uid == null) {
-            onError("You must be logged in")
+            onError(AppStrings.get(R.string.error_must_be_logged_in))
             return
         }
 

@@ -1,5 +1,6 @@
 package com.example.kalakshetra.data.repository
 
+import com.example.kalakshetra.data.model.AppStrings
 import com.example.kalakshetra.data.model.ErrorMessages
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -16,14 +17,19 @@ import java.io.IOException
  * themselves; the point of this is that the original never becomes the message.
  */
 fun Throwable.userMessage(): String = when (this) {
-    is FirebaseAuthException -> ErrorMessages.forAuthCode(errorCode)
+    is FirebaseAuthException -> AppStrings.get(ErrorMessages.forAuthCode(errorCode))
 
-    is FirebaseFirestoreException -> ErrorMessages.forFirestoreCode(code.name)
+    is FirebaseFirestoreException ->
+        AppStrings.get(ErrorMessages.forFirestoreCode(code.name))
 
-    is IOException -> ErrorMessages.forNetwork(this)
+    is IOException -> AppStrings.get(ErrorMessages.forNetwork(this))
 
-    // Repositories raise their own exceptions with wording already written for a
-    // person -- "This booking is not awaiting payment" -- and those are worth keeping.
-    // Anything that still reads like an SDK message is replaced.
-    else -> ErrorMessages.readable(message)
+    // Repositories and the backend raise their own exceptions with wording already
+    // written for a person -- "That code is not right. 3 attempts left." -- and those
+    // are worth keeping. Anything that still reads like an SDK message is replaced.
+    else -> if (ErrorMessages.isTechnical(message)) {
+        AppStrings.get(ErrorMessages.GENERIC)
+    } else {
+        message!!
+    }
 }

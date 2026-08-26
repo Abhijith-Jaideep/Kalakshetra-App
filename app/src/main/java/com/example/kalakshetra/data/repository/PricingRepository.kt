@@ -3,6 +3,8 @@ package com.example.kalakshetra.data.repository
 import com.example.kalakshetra.data.model.HallRates
 import com.example.kalakshetra.data.model.KaraokeRates
 import com.google.firebase.firestore.FirebaseFirestore
+import com.example.kalakshetra.R
+import com.example.kalakshetra.data.model.AppStrings
 
 /**
  * Rates, read from the "pricing" collection.
@@ -72,7 +74,7 @@ class PricingRepository {
         const val DOCUMENT_HALL = "hall"
         const val DOCUMENT_KARAOKE = "karaoke"
 
-        const val MISSING_RATES =
-            "Prices are not available right now. Please try again shortly."
+        val MISSING_RATES: String
+            get() = AppStrings.get(R.string.error_rates_unavailable)
     }
 }

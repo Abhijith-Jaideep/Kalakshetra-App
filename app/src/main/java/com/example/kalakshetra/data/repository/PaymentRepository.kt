@@ -6,6 +6,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import com.example.kalakshetra.R
+import com.example.kalakshetra.data.model.AppStrings
 
 /**
  * Talks to the Apps Script payment backend.
@@ -35,7 +37,7 @@ class PaymentRepository {
         val reply = post(body)
 
         if (!reply.optBoolean("success")) {
-            throw PaymentException(reply.optString("error", "Could not start payment"))
+            throw PaymentException(reply.optString("error", AppStrings.get(R.string.error_start_payment)))
         }
 
         Order(
@@ -67,7 +69,7 @@ class PaymentRepository {
         val reply = post(body)
 
         if (!reply.optBoolean("success")) {
-            throw PaymentException(reply.optString("error", "Payment could not be verified"))
+            throw PaymentException(reply.optString("error", AppStrings.get(R.string.error_verify_payment)))
         }
 
         true
@@ -80,7 +82,7 @@ class PaymentRepository {
             // Misconfiguration rather than anything the person did, so it says who to
             // tell. The fix is paymentsEndpoint in local.properties.
             throw PaymentException(
-                "Payments are not available right now. Please contact us."
+                AppStrings.get(R.string.error_payments_unavailable)
             )
         }
 
@@ -108,7 +110,7 @@ class PaymentRepository {
 
             if (text.isBlank()) {
                 throw PaymentException(
-                    "The payment service did not respond. Please try again."
+                    AppStrings.get(R.string.error_payment_no_response)
                 )
             }
 

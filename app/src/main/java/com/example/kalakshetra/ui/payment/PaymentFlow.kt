@@ -7,6 +7,8 @@ import com.example.kalakshetra.data.repository.PaymentRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import com.example.kalakshetra.data.repository.userMessage
+import com.example.kalakshetra.R
+import com.example.kalakshetra.data.model.AppStrings
 
 /**
  * Takes an existing PENDING booking through payment.
@@ -28,7 +30,7 @@ fun startPaymentFor(
     onFailed: (String) -> Unit
 ) {
     if (activity == null) {
-        onFailed("Could not open payment on this screen.")
+        onFailed(AppStrings.get(R.string.error_open_payment))
         return
     }
 
@@ -66,8 +68,7 @@ fun startPaymentFor(
                         // backend confirms these by asking Razorpay directly.
                         onFailed(
                             exception.message
-                                ?: "Payment could not be verified. If money was deducted " +
-                                "it will be reconciled shortly."
+                                ?: AppStrings.get(R.string.error_payment_pending_note)
                         )
                     }
                 }

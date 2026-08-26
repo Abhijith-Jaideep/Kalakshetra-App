@@ -37,6 +37,8 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import androidx.compose.ui.res.stringResource
+import com.example.kalakshetra.R
 
 /**
  * Tappable field that opens a Material 3 date picker.
@@ -51,7 +53,7 @@ fun BookingDateField(
     selectedDateMillis: Long?,
     onDateSelected: (Long) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Select date",
+    placeholder: String = stringResource(R.string.select_date),
     enabled: Boolean = true
 ) {
     var showPicker by remember { mutableStateOf(false) }
@@ -61,6 +63,7 @@ fun BookingDateField(
             text = label,
             color = MaterialTheme.colorScheme.primary,
             fontSize = 14.sp,
+            lineHeight = 20.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -98,7 +101,8 @@ fun BookingDateField(
                 } else {
                     MaterialTheme.colorScheme.primary
                 },
-                fontSize = 15.sp
+                fontSize = 15.sp,
+                lineHeight = 21.sp,
             )
         }
     }
@@ -125,7 +129,7 @@ fun BookingDateField(
                     }
                 ) {
                     Text(
-                        text = "OK",
+                        text = stringResource(R.string.ok),
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -133,7 +137,7 @@ fun BookingDateField(
             dismissButton = {
                 TextButton(onClick = { showPicker = false }) {
                     Text(
-                        text = "Cancel",
+                        text = stringResource(R.string.cancel),
                         color = MaterialTheme.colorScheme.secondary
                     )
                 }

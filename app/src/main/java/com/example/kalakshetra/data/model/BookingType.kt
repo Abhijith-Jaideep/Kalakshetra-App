@@ -1,5 +1,7 @@
 package com.example.kalakshetra.data.model
 
+import com.example.kalakshetra.R
+
 /**
  * Stored as a plain string on [Booking] so Firestore documents stay readable
  * and adding a type later does not break existing documents.
@@ -45,11 +47,11 @@ object BookingStatus {
      * a status written by the backend that the app has not heard of still displays.
      */
     fun labelOf(status: String): String = when (status) {
-        REQUESTED -> "Awaiting approval"
-        APPROVED -> "Approved"
-        PENDING -> "Pending"
-        CONFIRMED -> "Confirmed"
-        CANCELLED -> "Cancelled"
+        REQUESTED -> AppStrings.get(R.string.booking_status_requested)
+        APPROVED -> AppStrings.get(R.string.booking_status_approved)
+        PENDING -> AppStrings.get(R.string.booking_status_pending)
+        CONFIRMED -> AppStrings.get(R.string.booking_status_confirmed)
+        CANCELLED -> AppStrings.get(R.string.booking_status_cancelled)
         else -> status.replaceFirstChar { it.uppercase() }
     }
 }

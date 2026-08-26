@@ -1,5 +1,8 @@
 package com.example.kalakshetra.data.model
 
+import androidx.annotation.StringRes
+import com.example.kalakshetra.R
+
 /**
  * Validation for the two contact details every booking depends on.
  *
@@ -38,15 +41,20 @@ object PhoneNumber {
 
     fun isValid(input: String): Boolean = MOBILE.matches(normalise(input))
 
-    /** The error to show, or null when the number is fine. */
-    fun errorFor(input: String): String? = when {
-        input.isBlank() -> "Please enter your phone number"
+    /**
+     * The message to show, as a string resource, or null when the number is fine.
+     *
+     * A resource id rather than text: this is called from screens that have to render
+     * it in whichever language the app is set to, and a String decided here would be
+     * fixed in English before it ever reached them.
+     */
+    @StringRes
+    fun errorFor(input: String): Int? = when {
+        input.isBlank() -> R.string.error_enter_phone
 
-        normalise(input).length != 10 ->
-            "An Indian mobile number is 10 digits"
+        normalise(input).length != 10 -> R.string.error_phone_length
 
-        !isValid(input) ->
-            "An Indian mobile number starts with 6, 7, 8 or 9"
+        !isValid(input) -> R.string.error_phone_prefix
 
         else -> null
     }
@@ -99,14 +107,14 @@ object EmailAddress {
 
     fun isDisposable(input: String): Boolean = domainOf(input) in DISPOSABLE
 
-    /** The error to show, or null when the address is fine. */
-    fun errorFor(input: String): String? = when {
-        input.isBlank() -> "Please enter your email address"
+    /** The message to show, as a string resource, or null when the address is fine. */
+    @StringRes
+    fun errorFor(input: String): Int? = when {
+        input.isBlank() -> R.string.error_enter_email
 
-        !isValid(input) -> "Please enter a valid email address"
+        !isValid(input) -> R.string.error_email_invalid
 
-        isDisposable(input) ->
-            "Please use a permanent email address, not a temporary one"
+        isDisposable(input) -> R.string.error_email_disposable
 
         else -> null
     }
