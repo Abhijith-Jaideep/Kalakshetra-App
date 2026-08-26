@@ -7,6 +7,11 @@
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
+# Which device you last deployed to, and the Device Manager's column sort.
+# Per-machine UI state: it changes whenever anyone switches device, and
+# conflicts every time two people do.
+/.idea/deploymentTargetSelector.xml
+/.idea/deviceManager.xml
 .DS_Store
 /build
 /captures
