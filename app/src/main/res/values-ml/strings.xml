@@ -409,4 +409,13 @@
     <string name="close">അടയ്ക്കുക</string>
     <string name="member">അംഗം</string>
     <string name="seats_remaining">ബാക്കിയുള്ള സീറ്റുകൾ</string>
+
+    <!-- The pages open in English; only the labels that lead to them are translated,
+         so a Malayalam reader can still tell which document is which. -->
+    <string name="policies">നയങ്ങൾ</string>
+    <string name="policy_about">ഞങ്ങളെക്കുറിച്ച്</string>
+    <string name="policy_refunds">റദ്ദാക്കലും റീഫണ്ടും</string>
+    <string name="policy_terms">നിബന്ധനകളും വ്യവസ്ഥകളും</string>
+    <string name="policy_privacy">സ്വകാര്യതാ നയം</string>
+    <string name="policy_delete">അക്കൗണ്ട് ഇല്ലാതാക്കൽ</string>
 </resources>

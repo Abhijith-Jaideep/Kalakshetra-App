@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.example.kalakshetra.R
+import com.example.kalakshetra.ui.components.PolicyLinks
 import com.example.kalakshetra.ui.components.SocialLinks
 import com.example.kalakshetra.ui.theme.KalakshetraTheme
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,6 +87,11 @@ fun ContactScreen()
         WhatsappGroupCard()
         Spacer(modifier = Modifier.padding(bottom = 20.dp))
         SocialLinks()
+        // Last on the screen deliberately. Someone opens Contact to reach a person;
+        // the policies are what they scroll to when they want the refund terms, and
+        // putting them above the phone number would push the useful part down.
+        Spacer(modifier = Modifier.padding(bottom = 24.dp))
+        PolicyLinks()
 
     }
 }

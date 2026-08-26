@@ -450,4 +450,13 @@
     <!-- Stands in for a name when a profile has none. -->
     <string name="member">Member</string>
     <string name="seats_remaining">Seats remaining</string>
+
+    <!-- The policy pages, served from the Apps Script deployment and opened in a
+         browser. Labels only: the documents themselves are not in the app. -->
+    <string name="policies">Policies</string>
+    <string name="policy_about">About us</string>
+    <string name="policy_refunds">Cancellation and refunds</string>
+    <string name="policy_terms">Terms and conditions</string>
+    <string name="policy_privacy">Privacy policy</string>
+    <string name="policy_delete">Deleting your account</string>
 </resources>
